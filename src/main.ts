@@ -7,4 +7,8 @@ import { preventPageZoom } from './ui/preventPageZoom';
 setLanguage(systemLanguage(navigator.languages));
 preventPageZoom();
 
-mount(App, { target: document.getElementById('app')! });
+// A page saved with "Save Page As → complete" keeps the rendered markup next to this script;
+// start from an empty container so the saved copy does not show the game twice.
+const target = document.getElementById('app')!;
+target.replaceChildren();
+mount(App, { target });
