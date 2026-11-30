@@ -24,7 +24,7 @@ export function systemLanguage(preferred: readonly string[]): Language {
   return languages[0];
 }
 
-export function format(template: string, params?: Record<string, string | number>): string {
+function format(template: string, params?: Record<string, string | number>): string {
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
 }

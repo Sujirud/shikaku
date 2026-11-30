@@ -3,7 +3,7 @@ export const GAP = 0.09; // space between cells
 export const PADDING = 0.32; // panel padding around the cells
 
 /** Board width or height in units of one cell: n cells, n-1 gaps and padding on both sides. */
-export function boardSpan(cells: number): number {
+function boardSpan(cells: number): number {
   return cells * (1 + GAP) - GAP + 2 * PADDING;
 }
 

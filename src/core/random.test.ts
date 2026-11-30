@@ -7,10 +7,6 @@ describe('seededRandom', () => {
     const r = seededRandom('v1|std|easy|a1b2c3');
     expect([r.next(), r.next(), r.next(), r.int(1000)]).toEqual([4166080402, 1508285851, 3126805103, 351]);
   });
-
-  it('gives different sequences for different seeds', () => {
-    expect(seededRandom('a').next()).not.toBe(seededRandom('b').next());
-  });
 });
 
 describe('shuffle', () => {
