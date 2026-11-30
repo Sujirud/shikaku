@@ -1,0 +1,164 @@
+:root {
+  --font: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --line-height: 1.35;
+
+  --piece-0: #ff8892;
+  --piece-1: #ffbe74;
+  --piece-2: #fff89a;
+  --piece-3: #a8f2aa;
+  --piece-4: #a9e8ff;
+  --piece-5: #98b8f9;
+  --piece-6: #ccb4ff;
+  --piece-7: #feb6ce;
+
+  --accent: #6cc4ea;
+  --accent-ink: #13303d;
+  --accent-lip: #3f8fb2;
+
+  --bar-height: 56px;
+  --bottom-height: 64px;
+  --radius-button: 10px;
+
+  color-scheme: light;
+  --app: #eceff5;
+  --bar: #ffffff;
+  --panel: #dde2ec;
+  --cell: #ffffff;
+  --cell-lip: #c3cad8;
+  --btn: #eef1f6;
+  --btn-lip: #c9cfdb;
+  --line: #d5dae4;
+  --text: #1f2330;
+  --muted: #5d6475;
+  --focus: #2f7ea3;
+  --clue: #1f2330;
+}
+
+/* Light values above are the base. Dark applies from the system preference unless the theme is forced to light, or when it is forced to dark. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --app: #12151d;
+    --bar: #222632;
+    --panel: #262a36;
+    --cell: #363b4b;
+    --cell-lip: #1c1f29;
+    --btn: #363b4b;
+    --btn-lip: #1a1d26;
+    --line: #3a4050;
+    --text: #eef0f5;
+    --muted: #a3a9ba;
+    --focus: #6cc4ea;
+    --clue: #ffffff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app: #12151d;
+  --bar: #222632;
+  --panel: #262a36;
+  --cell: #363b4b;
+  --cell-lip: #1c1f29;
+  --btn: #363b4b;
+  --btn-lip: #1a1d26;
+  --line: #3a4050;
+  --text: #eef0f5;
+  --muted: #a3a9ba;
+  --focus: #6cc4ea;
+  --clue: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+/* The page itself never scrolls, zooms or bounces: all movement happens inside the board area. */
+body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--app);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: var(--line-height);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+
+/* Chunky "pressable" button with a solid bottom lip. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--btn);
+  box-shadow: 0 3px 0 var(--btn-lip);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--btn-lip);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.primary,
+.btn.selected {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 3px 0 var(--accent-lip);
+}
+.btn.primary:active:not(:disabled),
+.btn.selected:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--accent-lip);
+}
+.btn.icon {
+  width: 40px;
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}
