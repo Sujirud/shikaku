@@ -78,6 +78,7 @@ html,
 body {
   margin: 0;
   height: 100%;
+  touch-action: none;
 }
 
 /* The page itself never scrolls, zooms or bounces: all movement happens inside the board area. */
@@ -95,7 +96,6 @@ body {
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
 }
 
 input,
