@@ -6,11 +6,11 @@ A Shikaku logic-puzzle game that ships as a single self-contained HTML file. Div
 
 Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 
-To play offline on a desktop computer, save that page (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the `index.html`.
+To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file.
 
 ## Develop
 
-Requires Node.js 22 or newer.
+Requires Node.js 22.12 or later on an even-numbered release line (22, 24, 26…); CI uses Node 24.
 
 ```bash
 npm install
