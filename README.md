@@ -17,6 +17,7 @@ npm install
 npm run dev        # local dev server with hot reload
 npm run check      # type-check TypeScript and Svelte
 npm test           # unit tests (Vitest)
+npm run test:generator  # unit tests with the full generator seed set, plus generation times
 npm run build      # build dist/index.html and verify it is self-contained
 npm run test:e2e   # open dist/index.html over file:// in Chromium, Firefox and WebKit
 ```

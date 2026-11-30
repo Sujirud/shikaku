@@ -8,6 +8,7 @@
     "build": "vite build && node scripts/check-dist.js",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
+    "test:generator": "vitest run --mode sweep --silent=false --testTimeout=300000",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
