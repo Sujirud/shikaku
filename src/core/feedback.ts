@@ -6,7 +6,7 @@ import { pieceStatus } from './rules';
 export type Cue = 'place' | 'correct' | 'wrong' | 'remove' | 'undo' | 'redo' | 'win';
 
 /** The cue for an action, and the piece it placed, which moves to show it landed. */
-export type Feedback = { cue: Cue; placed: Rect | null };
+type Feedback = { cue: Cue; placed: Rect | null };
 
 /**
  * The feedback for an action that took the game from `before` to `after`, or null when it changed

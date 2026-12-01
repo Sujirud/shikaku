@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import Icon from './Icon.svelte';
-  import Menu from './Menu.svelte';
+  import Popover from './Popover.svelte';
 
   let {
     id,
@@ -23,18 +23,21 @@
     text: string;
     above?: boolean;
     options: readonly { value: T; label: string }[];
+    /** The choice shown as chosen, if any. */
     selected: T | null;
+    /** Called after the menu closes. */
     onpick: (value: T) => void;
+    /** Right-aligned figures, for numbers that should line up. */
     numeric?: boolean;
     /** Items after the choices, such as one that opens something else. */
     children?: Snippet;
   } & Omit<HTMLButtonAttributes, 'id' | 'children'> = $props();
 
   let element = $state<HTMLButtonElement>();
-  let menu = $state<Menu<T>>();
+  let popover = $state<Popover>();
 
   export function hide() {
-    menu?.hide();
+    popover?.hide();
   }
 
   /** The button, for anything else that opens next to it. */
@@ -47,6 +50,27 @@
 <button {...button} class={['btn', button.class]} aria-label="{label}: {text}" popovertarget={id} bind:this={element}>
   {text}<Icon name="chevronDown" size={18} />
 </button>
-<Menu {id} {label} anchor={() => element} {above} {options} {selected} {onpick} {numeric} bind:this={menu}>
+<Popover {id} {label} anchor={() => element} {above} bind:this={popover}>
+  {#each options as option (option.value)}
+    <button
+      class="menu-item"
+      class:numeric
+      class:selected={option.value === selected}
+      aria-pressed={option.value === selected}
+      onclick={() => {
+        popover?.hide();
+        onpick(option.value);
+      }}
+    >
+      {option.label}
+    </button>
+  {/each}
   {@render children?.()}
-</Menu>
+</Popover>
+
+<style>
+  .numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
