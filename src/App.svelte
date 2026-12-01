@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import TopBar from './ui/TopBar.svelte';
   import BottomBar from './ui/BottomBar.svelte';
+  import HowToPlayDialog from './ui/HowToPlayDialog.svelte';
   import LeaveDialog from './ui/LeaveDialog.svelte';
   import SettingsDialog from './ui/SettingsDialog.svelte';
   import SolvedDialog from './ui/SolvedDialog.svelte';
@@ -38,6 +39,8 @@
   let hidden = $state(document.visibilityState === 'hidden');
   let resultOpen = $state(false);
   let settingsOpen = $state(false);
+  // How to play opens by itself until it has been closed once; like any dialog, it holds the clock.
+  let helpOpen = $state(!flags.read().seenHowToPlay);
   let settings = $state.raw(storedSettings.read());
   let customSize = $state(flags.read().customSize ?? { width: 10, height: 10 });
   let landing = $state.raw<Landing | null>(null);
@@ -145,6 +148,11 @@
     if (start) begin(start);
   }
 
+  function closeHelp() {
+    helpOpen = false;
+    flags.write({ ...flags.read(), seenHowToPlay: true });
+  }
+
   const open = (identity: Identity) => changePuzzle(() => session.open(identity));
   const newPuzzle = () => changePuzzle(() => session.newPuzzle());
   const replay = () => changePuzzle(() => session.replay());
@@ -172,6 +180,7 @@
     onchoose={(d: DifficultyId) => open({ kind: 'std', difficulty: d, seed: randomSeed() })}
     oncustom={(width, height) => open({ kind: 'custom', width, height, seed: randomSeed() })}
     onresult={() => (resultOpen = true)}
+    onhelp={() => (helpOpen = true)}
     onsettings={() => (settingsOpen = true)}
   />
   <Stage
@@ -222,6 +231,7 @@
   onreplay={replay}
   onshare={share}
 />
+<HowToPlayDialog open={helpOpen} twoClick={settings.twoClick} onclose={closeHelp} />
 <LeaveDialog open={leaving !== null} onleave={leave} onstay={() => (leaving = null)} />
 <SettingsDialog open={settingsOpen} {settings} onchange={changeSettings} onclose={() => (settingsOpen = false)} />
 <Toast message={toast} />

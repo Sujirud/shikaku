@@ -211,6 +211,30 @@ dialog {
   padding: 0;
 }
 
+/* A row of choices in one rounded track, the chosen one raised in the accent colour. */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-button);
+  background: var(--btn);
+  box-shadow: 0 3px 0 var(--btn-lip);
+}
+.segment {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.segment.selected {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 2px 0 var(--accent-lip);
+}
+
 /* Switches and checkboxes are checkbox inputs the game draws itself. A switch is a track with a
    round thumb that slides to the end and takes the accent colour when on. */
 .switch {

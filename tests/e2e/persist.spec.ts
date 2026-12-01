@@ -1,8 +1,8 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { cellCentre } from '../../src/board/geometry';
 import { puzzleFor } from '../../src/core/identity';
 import type { Rect } from '../../src/core/puzzle';
-import { appUrl, watch, zeroSeeds } from './app';
+import { appUrl, expect, test, watch, zeroSeeds } from './app';
 
 const { puzzle, solution } = puzzleFor({ kind: 'std', difficulty: 'easy', seed: 'aaaaaa' })!;
 

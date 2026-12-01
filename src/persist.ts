@@ -74,6 +74,8 @@ type Flags = {
   customSize: { width: number; height: number } | null;
   /** The difficulty last played, for a random puzzle when there is no game to go back to. */
   difficulty: DifficultyId;
+  /** True once How to play has been closed: from then on only the ? button opens it. */
+  seenHowToPlay: boolean;
 };
 
 const isSide = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_SIDE;
@@ -85,14 +87,15 @@ export const flags = storedValue<Flags>({
   // Like settings, each field falls back to its default on its own.
   parse(data) {
     if (typeof data !== 'object' || data === null) return null;
-    const { customSize: size, difficulty } = data as Record<string, unknown>;
+    const { customSize: size, difficulty, seenHowToPlay } = data as Record<string, unknown>;
     const sized = (v: unknown): v is { width: unknown; height: unknown } => typeof v === 'object' && v !== null;
     return {
       customSize: sized(size) && isSide(size.width) && isSide(size.height) ? { width: size.width, height: size.height } : null,
       difficulty: difficulties.some((d) => d.id === difficulty) ? (difficulty as DifficultyId) : 'easy',
+      seenHowToPlay: seenHowToPlay === true,
     };
   },
-  initial: () => ({ customSize: null, difficulty: 'easy' }),
+  initial: () => ({ customSize: null, difficulty: 'easy', seenHowToPlay: false }),
 });
 
 // Read through `readGame`, which drops a game that is broken or from another generator.

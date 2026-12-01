@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { appUrl, watch } from './app';
+import { appUrl, expect, test, watch } from './app';
 
 test('opens the puzzle a link names and keeps the address bar on the puzzle being played', async ({ page }) => {
   const seen = watch(page);

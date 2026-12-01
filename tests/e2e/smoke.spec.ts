@@ -1,7 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { test, expect } from '@playwright/test';
-import { appUrl, watch } from './app';
+import { appUrl, expect, test, watch } from './app';
 
 test('opens from file:// with no errors and no network requests', async ({ page }) => {
   const seen = watch(page);

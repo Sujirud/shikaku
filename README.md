@@ -14,13 +14,14 @@ Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 - Two-click select, in Settings, draws by tapping two corners instead of dragging: tap one cell, then another, and the rectangle between them is placed (tap the same cell twice for a 1×1 piece, or to remove a piece). Dragging on the board then moves it; Esc or a tap outside the board drops the first corner. With a mouse, the rectangle follows the pointer until the second click.
 - On a touch screen, draw with one finger; the size of the rectangle shows above your finger. Pinch with two fingers to zoom and move the board together, or drag the empty space around the board with one finger. A second finger while drawing cancels the drawing.
 - Placing, removing, undoing and solving each have a short, quiet synthesised sound, and placed pieces pop into place. Highlight errors (on unless you turn it off in Settings) fades pieces that break a rule behind a dashed outline (a wrong size shows as area/clue, such as 1/6), and a wrong placement sounds low and shakes; with it off, every placement looks, sounds and feels the same, so the game gives no hints.
+- How to play (the ?) shows the rule with a small example and the controls for mouse, touch and keyboard. It opens by itself the first time the game is opened in a browser.
 - Settings (the gear) chooses the language, a light or dark theme, reduced motion (short fades instead of movement), Highlight errors, whether the timer shows while you play, sound, vibration on phones that have it, and whether to ask before leaving a puzzle in progress; System follows the browser and the device. Every choice applies at once and is remembered.
 - Changing puzzle (New Puzzle, a seed, Replay, another difficulty or Custom) while one is in progress asks before throwing the pieces away. "Don't ask again" turns that off; Settings turns it back on.
 - The address bar always names the puzzle being played, and Share copies a link that opens the same puzzle for anyone. The ^ next to New Puzzle shows the puzzle's seed and plays any seed you type.
 
 To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file. Mobile browsers handle saved pages poorly, so on a phone play on the website.
 
-The game keeps its data (your settings, the game in progress, the last difficulty and custom size) in the browser only. A reload or a later visit carries on with the game where it was left, time included; a link to another puzzle asks first if leaving would lose progress. The website and a copy opened from disk each keep their own, so they do not see each other's data.
+The game keeps its data (your settings, the game in progress, the last difficulty and custom size, and whether How to play has been seen) in the browser only. A reload or a later visit carries on with the game where it was left, time included; a link to another puzzle asks first if leaving would lose progress. The website and a copy opened from disk each keep their own, so they do not see each other's data.
 
 ## Develop
 

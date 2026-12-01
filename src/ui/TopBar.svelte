@@ -17,6 +17,7 @@
     onchoose,
     oncustom,
     onresult,
+    onhelp,
     onsettings,
   }: {
     identity: Identity;
@@ -30,6 +31,7 @@
     oncustom: (width: number, height: number) => void;
     /** Shows the result of a solved puzzle again. */
     onresult: () => void;
+    onhelp: () => void;
     onsettings: () => void;
   } = $props();
 
@@ -114,7 +116,7 @@
   </Popover>
 
   <button class="btn icon" aria-label={t('stats')} {@attach tooltip()}><Icon name="stats" /></button>
-  <button class="btn icon" aria-label={t('howToPlay')} {@attach tooltip()}><Icon name="help" /></button>
+  <button class="btn icon" aria-label={t('howToPlay')} onclick={onhelp} {@attach tooltip()}><Icon name="help" /></button>
   <button class="btn icon" aria-label={t('settings')} onclick={onsettings} {@attach tooltip()}><Icon name="settings" /></button>
 </header>
 
@@ -176,29 +178,6 @@
 
   .spacer {
     flex: 1;
-  }
-
-  .segmented {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: var(--radius-button);
-    background: var(--btn);
-    box-shadow: 0 3px 0 var(--btn-lip);
-  }
-  .segment {
-    padding: 6px 12px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--muted);
-    font-weight: 700;
-    font-size: 16px;
-    cursor: pointer;
-  }
-  .segment.selected {
-    background: var(--accent);
-    color: var(--accent-ink);
-    box-shadow: 0 2px 0 var(--accent-lip);
   }
 
   .bar :global(.menu) {

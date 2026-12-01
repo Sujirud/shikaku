@@ -1,8 +1,32 @@
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
+import { test as base, type Page } from '@playwright/test';
+
+export { expect } from '@playwright/test';
 
 export const appUrl = pathToFileURL(resolve('dist/index.html')).href;
+
+/**
+ * Pages belong to a returning player, who has closed How to play before, so it does not cover the
+ * board; `firstVisit` starts from a browser that has never opened the game.
+ */
+export const test = base.extend<{ firstVisit: boolean }>({
+  firstVisit: [false, { option: true }],
+  page: async ({ page, firstVisit }, use) => {
+    if (!firstVisit) {
+      await page.addInitScript(() => {
+        try {
+          if (localStorage.getItem('shikaku.flags') === null) {
+            localStorage.setItem('shikaku.flags', JSON.stringify({ v: 1, data: { seenHowToPlay: true } }));
+          }
+        } catch {
+          // Pages without storage, such as about:blank.
+        }
+      });
+    }
+    await use(page);
+  },
+});
 
 // Collects page errors and any request that leaves the file itself.
 export function watch(page: Page) {

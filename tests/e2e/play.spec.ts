@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { cellCentre } from '../../src/board/geometry';
 import { puzzleFor } from '../../src/core/identity';
-import { appUrl, watch, zeroSeeds } from './app';
+import { appUrl, expect, test, watch, zeroSeeds } from './app';
 
 const { puzzle, solution } = puzzleFor({ kind: 'std', difficulty: 'easy', seed: 'aaaaaa' })!;
 
