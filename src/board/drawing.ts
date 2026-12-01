@@ -12,16 +12,21 @@ export type Aim = {
   end: Cell;
   /** The pointer has entered a cell other than the start, so releasing places a rectangle rather than tapping. */
   dragged: boolean;
+  /** The button is up but the pointerup has not arrived yet. */
+  lifted: boolean;
 };
 
 /** A pointer event reduced to what drawing needs; `cell` is clamped to the board. */
 export type PointerInput =
   | { type: 'down'; pointerId: number; cell: Cell; onBoard: boolean; button: number; isPrimary: boolean }
-  /** `pressed` is false when the button is already up, so the release went unseen. */
+  /** `pressed` is false once the button is up. */
   | { type: 'move'; pointerId: number; cell: Cell; pressed: boolean }
   | { type: 'up'; pointerId: number; cell: Cell }
-  /** The press was interrupted: the browser took the pointer, Esc, or a second finger. */
-  | { type: 'cancel' };
+  /** The board area stopped capturing the pointer: events still arrive while it is over the page. */
+  | { type: 'captureLost'; pointerId: number }
+  /** The browser took the pointer over, for a scroll or a system gesture. */
+  | { type: 'cancel'; pointerId: number }
+  | { type: 'escape' };
 
 export type Step = {
   /** The press still in progress after this event. */
@@ -45,24 +50,34 @@ export function step(aim: Aim | null, input: PointerInput): Step {
       // A second pointer while drawing drops the drawing rather than guessing what was meant.
       if (aim && input.pointerId !== aim.pointerId) return { ...none, aim: null };
       // The same pointer pressing again while drawing was released where the page could not hear
-      // it (outside the window, or outside an embedded browser view): that press ends where it was last seen.
+      // it (outside an embedded browser view, for example): that press ends where it was last seen.
       const missed: Step = { aim: null, released: aim, erase: null };
       if (!input.onBoard) return missed;
       if (input.button === 2) return { ...missed, erase: input.cell };
       if (input.button !== 0 || !input.isPrimary) return missed;
-      return { ...missed, aim: { pointerId: input.pointerId, start: input.cell, end: input.cell, dragged: false } };
+      return { ...missed, aim: { pointerId: input.pointerId, start: input.cell, end: input.cell, dragged: false, lifted: false } };
     }
     case 'move':
     case 'up': {
       if (!aim || input.pointerId !== aim.pointerId) return none;
-      // Moving with the button already up means the release went unseen; the press ends where it was last seen.
-      if (input.type === 'move' && !input.pressed) return { ...none, aim: null, released: aim };
+      if (input.type === 'move' && !input.pressed) {
+        // Chrome on macOS reports a trackpad release as a move with the button up, then sends the
+        // pointerup, which ends the press where it happened. A release the page never hears gives
+        // no pointerup: the next move ends the press where it was last seen.
+        return aim.lifted ? { ...none, aim: null, released: aim } : { ...none, aim: { ...aim, lifted: true } };
+      }
       const moved = sameCell(input.cell, aim.end)
         ? aim
         : { ...aim, end: input.cell, dragged: aim.dragged || !sameCell(input.cell, aim.start) };
       return input.type === 'move' ? { ...none, aim: moved } : { ...none, aim: null, released: moved };
     }
+    case 'captureLost':
+      // Capture only decides which element gets the events; losing it does not end the press.
+      // Chrome on macOS drops it before the pointerup of a trackpad release.
+      return none;
     case 'cancel':
+      return aim && input.pointerId === aim.pointerId ? { ...none, aim: null } : none;
+    case 'escape':
       return { ...none, aim: null };
   }
 }

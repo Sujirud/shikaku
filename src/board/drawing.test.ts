@@ -53,8 +53,9 @@ describe('drawing on the board', () => {
     expect(run([down(0, 0, { button: 1 }), up(0, 0)]).done).toEqual([]);
   });
 
-  it('drops the drawing when it is interrupted or a second pointer comes down', () => {
-    expect(run([down(0, 0), move(2, 2), { type: 'cancel' }, up(2, 2)]).done).toEqual([]);
+  it('drops the drawing on Esc, when the browser cancels the pointer, or when a second pointer comes down', () => {
+    expect(run([down(0, 0), move(2, 2), { type: 'escape' }, up(2, 2)]).done).toEqual([]);
+    expect(run([down(0, 0), move(2, 2), { type: 'cancel', pointerId: 1 }, up(2, 2)]).done).toEqual([]);
     expect(run([down(0, 0), move(2, 2), down(4, 4, { pointerId: 2, isPrimary: false }), up(2, 2)]).done).toEqual([]);
   });
 
@@ -62,10 +63,17 @@ describe('drawing on the board', () => {
     expect(run([down(0, 0), move(4, 4, 2), up(4, 4, 2), up(1, 0)]).done).toEqual(['place 0,0,2,1,3']);
   });
 
-  // The release can happen where the page never hears it: outside the window, or outside an
-  // embedded browser view. The press must still take effect, and must not swallow the next one.
-  it('finishes a press whose release was missed when the pointer next moves with no button held', () => {
-    expect(run([down(0, 0), move(2, 1), move(4, 4, 1, false), up(4, 4)])).toEqual({ aim: null, done: ['place 0,0,3,2,3'] });
+  // Chrome on macOS, releasing a trackpad click, drops pointer capture, then reports the button
+  // coming up as a move, and only then sends the pointerup.
+  it('places the piece when the browser drops pointer capture and reports the release as a move first', () => {
+    const chromeTrackpad = [down(0, 0), move(2, 1), { type: 'captureLost', pointerId: 1 }, move(3, 1, 1, false), up(3, 1)] as PointerInput[];
+    expect(run(chromeTrackpad)).toEqual({ aim: null, done: ['place 0,0,4,2,3'] });
+  });
+
+  // The release can happen where the page never hears it, outside an embedded browser view for
+  // example. The press must still take effect, and must not swallow the next one.
+  it('finishes a press whose release never arrived where it was last seen, once the pointer moves on with no button held', () => {
+    expect(run([down(0, 0), move(2, 1), move(4, 4, 1, false), move(4, 3, 1, false)])).toEqual({ aim: null, done: ['place 0,0,3,2,3'] });
   });
 
   it('finishes a press whose release was missed when the same pointer presses again, then draws the new press', () => {

@@ -71,14 +71,18 @@
     if (aim) handle({ type: 'up', pointerId: e.pointerId, cell: cellUnder(e) });
   }
 
-  function cancel(e: PointerEvent) {
-    if (aim && e.pointerId === aim.pointerId) handle({ type: 'cancel' });
+  function onpointercancel(e: PointerEvent) {
+    if (aim) handle({ type: 'cancel', pointerId: e.pointerId });
+  }
+
+  function onlostpointercapture(e: PointerEvent) {
+    if (aim) handle({ type: 'captureLost', pointerId: e.pointerId });
   }
 </script>
 
 <svelte:window
   onkeydown={(e) => {
-    if (e.key === 'Escape' && aim) handle({ type: 'cancel' });
+    if (e.key === 'Escape' && aim) handle({ type: 'escape' });
   }}
 />
 
@@ -89,8 +93,8 @@
   {onpointerdown}
   {onpointermove}
   {onpointerup}
-  onpointercancel={cancel}
-  onlostpointercapture={cancel}
+  {onpointercancel}
+  {onlostpointercapture}
   oncontextmenu={(e) => e.preventDefault()}
 >
   {#if cell > 0}
