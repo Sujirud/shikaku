@@ -30,6 +30,7 @@
         <Icon name="minus" />
       </button>
       <input
+        class="input"
         type="number"
         inputmode="numeric"
         min="1"
@@ -63,12 +64,7 @@
   }
   input {
     width: 56px;
-    height: 40px;
-    border: 2px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--cell);
-    color: var(--text);
-    font: inherit;
+    padding: 0;
     font-size: 17px;
     font-weight: 700;
     text-align: center;

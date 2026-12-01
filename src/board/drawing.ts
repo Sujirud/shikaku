@@ -28,7 +28,7 @@ export type PointerInput =
   | { type: 'cancel'; pointerId: number }
   | { type: 'escape' };
 
-export type Step = {
+type Step = {
   /** The press still in progress after this event. */
   aim: Aim | null;
   /** A press that ended with a release and now takes effect. */

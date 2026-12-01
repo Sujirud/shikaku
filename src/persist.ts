@@ -3,7 +3,7 @@
 import { MAX_SIDE } from './core/identity';
 import { storedValue } from './core/storage';
 
-export type Flags = {
+type Flags = {
   /** The size last played as a custom board, offered again in the Custom popover. */
   customSize: { width: number; height: number } | null;
 };

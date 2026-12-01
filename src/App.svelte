@@ -67,6 +67,11 @@
     resultOpen = false;
   }
 
+  function newPuzzle() {
+    session.newPuzzle();
+    resultOpen = false;
+  }
+
   function replay() {
     session.replay();
     resultOpen = false;
@@ -98,7 +103,7 @@
     {:else}
       <div class="message">
         <p>{t('cantCreate')}</p>
-        <button class="btn primary" onclick={() => open(withSeed(session.identity, randomSeed()))}>{t('newPuzzle')}</button>
+        <button class="btn primary" onclick={newPuzzle}>{t('newPuzzle')}</button>
       </div>
     {/if}
   </Stage>
@@ -109,7 +114,7 @@
     canUndo={!game.solved && game.undo.length > 0}
     canRedo={!game.solved && game.redo.length > 0}
     canClear={!game.solved && game.pieces.length > 0}
-    onnew={() => open(withSeed(session.identity, randomSeed()))}
+    onnew={newPuzzle}
     onseed={(seed) => open(withSeed(session.identity, seed))}
     onreplay={replay}
     onshare={share}
@@ -125,7 +130,7 @@
   identity={session.identity}
   link={sharedLink}
   onclose={() => (resultOpen = false)}
-  onnew={() => open(withSeed(session.identity, randomSeed()))}
+  onnew={newPuzzle}
   onreplay={replay}
   onshare={share}
 />

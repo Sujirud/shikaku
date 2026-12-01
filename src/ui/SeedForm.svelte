@@ -18,7 +18,7 @@
     <p class="current">{t('seed')}: <span class="value">{current}</span></p>
   {/if}
   <div class="row">
-    <input bind:value={typed} aria-label={t('seed')} placeholder={t('seedHint')} maxlength="64" autocomplete="off" spellcheck="false" />
+    <input class="input" bind:value={typed} aria-label={t('seed')} placeholder={t('seedHint')} maxlength="64" autocomplete="off" spellcheck="false" />
     <button class="btn primary" disabled={!seed}>{t('play')}</button>
   </div>
 </form>
@@ -45,13 +45,5 @@
   }
   input {
     width: 180px;
-    height: 40px;
-    padding: 0 10px;
-    border: 2px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--cell);
-    color: var(--text);
-    font: inherit;
-    font-size: 16px;
   }
 </style>

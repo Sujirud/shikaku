@@ -125,6 +125,18 @@ button {
 }
 
 
+/* Text and number fields, in popovers and dialogs. */
+.input {
+  height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-button);
+  background: var(--cell);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
 /* Chunky "pressable" button with a solid bottom lip. */
 .btn {
   display: inline-flex;
