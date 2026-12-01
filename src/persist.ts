@@ -21,6 +21,8 @@ export type Settings = {
   sound: boolean;
   /** Vibration, where the browser has it. */
   haptics: boolean;
+  /** Ask before leaving a puzzle in progress; "Don't ask again" in that question turns it off. */
+  confirmLeave: boolean;
 };
 
 const defaultSettings: Settings = {
@@ -32,6 +34,7 @@ const defaultSettings: Settings = {
   showTimer: true,
   sound: true,
   haptics: false,
+  confirmLeave: true,
 };
 
 /**
@@ -52,6 +55,7 @@ export function parseSettings(data: unknown): Settings | null {
     showTimer: choose('showTimer', [true, false]),
     sound: choose('sound', [true, false]),
     haptics: choose('haptics', [true, false]),
+    confirmLeave: choose('confirmLeave', [true, false]),
   };
 }
 

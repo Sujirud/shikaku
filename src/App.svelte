@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import TopBar from './ui/TopBar.svelte';
   import BottomBar from './ui/BottomBar.svelte';
+  import LeaveDialog from './ui/LeaveDialog.svelte';
   import SettingsDialog from './ui/SettingsDialog.svelte';
   import SolvedDialog from './ui/SolvedDialog.svelte';
   import Toast from './ui/Toast.svelte';
@@ -31,6 +32,8 @@
   let settings = $state.raw(storedSettings.read());
   let customSize = $state(flags.read().customSize ?? { width: 10, height: 10 });
   let landing = $state.raw<Landing | null>(null);
+  /** A change of puzzle waiting for the player to confirm leaving the one in progress. */
+  let leaving = $state.raw<(() => void) | null>(null);
   let toast = $state<string | null>(null);
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -38,7 +41,7 @@
   const time = $derived(formatTime(session.clock.elapsed));
   const sharedLink = $derived(canShare ? shareLink(session.identity) : null);
   // The clock runs while the puzzle is on screen and nothing covers it.
-  const running = $derived(session.generated !== null && !game.solved && !hidden && !resultOpen && !settingsOpen);
+  const running = $derived(session.generated !== null && !game.solved && !hidden && !resultOpen && !settingsOpen && !leaving);
 
   $effect(() => {
     // Also covers a puzzle that appears while the clock is stopped, such as in a hidden tab.
@@ -89,11 +92,27 @@
     if (solved) resultOpen = true;
   }
 
-  /** Starts another game, or the same one again: nothing from the last one stays on screen. */
+  /**
+   * Starts another game, or the same one again: every way to change puzzle comes here. Progress
+   * that would be lost (an unsolved puzzle with something to undo) asks first.
+   */
   function restart(start: () => void) {
+    if (settings.confirmLeave && !game.solved && game.undo.length > 0) leaving = start;
+    else begin(start);
+  }
+
+  // Nothing from the last game stays on screen.
+  function begin(start: () => void) {
     start();
     resultOpen = false;
     landing = null;
+  }
+
+  function leave(askAgain: boolean) {
+    const start = leaving;
+    leaving = null;
+    if (!askAgain) changeSettings({ ...settings, confirmLeave: false });
+    if (start) begin(start);
   }
 
   const open = (identity: Identity) => restart(() => session.open(identity));
@@ -170,6 +189,7 @@
   onreplay={replay}
   onshare={share}
 />
+<LeaveDialog open={leaving !== null} onleave={leave} onstay={() => (leaving = null)} />
 <SettingsDialog open={settingsOpen} {settings} onchange={changeSettings} onclose={() => (settingsOpen = false)} />
 <Toast message={toast} />
 

@@ -12,6 +12,7 @@ describe('parseSettings', () => {
       showTimer: true,
       sound: false,
       haptics: false,
+      confirmLeave: true,
     });
   });
 

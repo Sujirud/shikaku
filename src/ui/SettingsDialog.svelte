@@ -84,6 +84,7 @@
   {#if canVibrate}
     {@render toggle('haptics', t('haptics'), null, settings.haptics, (haptics) => change({ haptics }))}
   {/if}
+  {@render toggle('confirm', t('confirmLeave'), null, settings.confirmLeave, (confirmLeave) => change({ confirmLeave }))}
   <button class="btn primary done" onclick={onclose}>{t('done')}</button>
 </Dialog>
 
