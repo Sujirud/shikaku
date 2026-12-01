@@ -20,12 +20,20 @@
   } = $props();
 
   const aim = $derived(pending?.type === 'place' ? pending.piece : null);
+  // A piece about to be removed fades over the empty cells it will leave behind.
+  const removing = $derived(pending?.type === 'remove' ? pieces.find((p) => contains(p, pending.x, pending.y)) : undefined);
 
   const covered = $derived.by(() => {
     const grid = new Uint8Array(puzzle.width * puzzle.height);
-    for (const p of pieces) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y * puzzle.width + x] = 1;
+    for (const p of pieces) {
+      if (p === removing) continue;
+      for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y * puzzle.width + x] = 1;
+    }
     return grid;
   });
+
+  // A side of 1 makes the product say nothing the area does not: 1×5 reads as just 5.
+  const sizeLabel = (w: number, h: number) => (w === 1 || h === 1 ? String(w * h) : t('aimSize', { width: w, height: h, area: w * h }));
 </script>
 
 <!-- Cells are a grid underneath; pieces, the aim, clues and the aim's size tag are absolutely
@@ -45,7 +53,15 @@
   {/each}
 
   {#each pieces as p (`${p.x},${p.y}`)}
-    <div class="piece" style:--x={p.x} style:--y={p.y} style:--w={p.w} style:--h={p.h} style:--color="var(--piece-{p.color})"></div>
+    <div
+      class="piece"
+      class:removing={p === removing}
+      style:--x={p.x}
+      style:--y={p.y}
+      style:--w={p.w}
+      style:--h={p.h}
+      style:--color="var(--piece-{p.color})"
+    ></div>
   {/each}
 
   {#if aim}
@@ -68,7 +84,7 @@
 
   {#if aim}
     <div class="tag" style:--x={aim.x} style:--y={aim.y} style:--w={aim.w} style:--h={aim.h} style:--color="var(--piece-{aim.color})">
-      <span>{t('aimSize', { width: aim.w, height: aim.h, area: aim.w * aim.h })}</span>
+      <span>{sizeLabel(aim.w, aim.h)}</span>
     </div>
   {/if}
 </div>
@@ -120,6 +136,9 @@
       repeating-linear-gradient(to bottom, transparent 0 var(--c), var(--seam) var(--c) var(--pitch));
     box-shadow: 0 var(--lip) 0 rgb(0 0 0 / 0.22);
   }
+  .piece.removing {
+    opacity: 0.45;
+  }
 
   /* A thick outline just outside the rectangle, over a see-through fill. */
   .aim {
@@ -149,11 +168,9 @@
     color: var(--clue-on-piece);
   }
 
-  /* The w×h=area label sits a little below the middle of the aim, clear of a clue in the centre cell. */
   .tag {
     display: grid;
     place-items: center;
-    padding-top: calc(var(--c) * 0.24);
     pointer-events: none;
   }
   .tag span {

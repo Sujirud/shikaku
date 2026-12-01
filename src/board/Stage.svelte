@@ -122,8 +122,7 @@
   oncontextmenu={(e) => e.preventDefault()}
 >
   {#if cell > 0}
-    <!-- A press shows nothing until it becomes a drag: a tap removes a piece, so outlining it first would mislead. -->
-    <Board {puzzle} {pieces} pending={aim?.dragged ? pending : null} {cell} bind:element={boardElement} />
+    <Board {puzzle} {pieces} {pending} {cell} bind:element={boardElement} />
   {/if}
 </main>
 
