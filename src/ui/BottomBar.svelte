@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import LinkField from './LinkField.svelte';
+  import Menu from './Menu.svelte';
   import Popover from './Popover.svelte';
   import SeedForm from './SeedForm.svelte';
   import type { IconName } from './icons';
@@ -51,7 +52,6 @@
   let seedPopover = $state<Popover>();
   let linkPopover = $state<Popover>();
   let zoomButton = $state<HTMLButtonElement>();
-  let zoomMenu = $state<Popover>();
 
   async function share() {
     if (!(await onshare())) linkPopover?.show();
@@ -109,23 +109,17 @@
   >
     {formatPercent(zoom)}<Icon name="chevronDown" size={18} />
   </button>
-  <Popover id="zoom-menu" label={t('zoom')} anchor={() => zoomButton} above bind:this={zoomMenu}>
-    {#each zoomSteps as step (step)}
-      <!-- The zoom can sit between steps after a pinch; the step it rounds to counts as chosen. -->
-      {@const chosen = Math.round(zoom * 100) === step * 100}
-      <button
-        class="menu-item step"
-        class:selected={chosen}
-        aria-pressed={chosen}
-        onclick={() => {
-          zoomMenu?.hide();
-          onzoom(step);
-        }}
-      >
-        {formatPercent(step)}
-      </button>
-    {/each}
-  </Popover>
+  <!-- The zoom can sit between steps after a pinch; the step it rounds to counts as chosen. -->
+  <Menu
+    id="zoom-menu"
+    label={t('zoom')}
+    anchor={() => zoomButton}
+    above
+    numeric
+    options={zoomSteps.map((step) => ({ value: step, label: formatPercent(step) }))}
+    selected={zoomSteps.find((step) => Math.round(zoom * 100) === step * 100) ?? null}
+    onpick={onzoom}
+  />
 </footer>
 
 <style>
@@ -168,10 +162,6 @@
 
   .zoom {
     padding: 0 10px 0 14px;
-    font-variant-numeric: tabular-nums;
-  }
-  .step {
-    text-align: right;
     font-variant-numeric: tabular-nums;
   }
 

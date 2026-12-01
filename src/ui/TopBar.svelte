@@ -1,6 +1,7 @@
 <script lang="ts">
   import CustomForm from './CustomForm.svelte';
   import Icon from './Icon.svelte';
+  import Menu from './Menu.svelte';
   import Popover from './Popover.svelte';
   import { t } from '../i18n/index.svelte';
   import { difficulties, type DifficultyId } from '../core/difficulty';
@@ -33,7 +34,7 @@
 
   let menuButton = $state<HTMLButtonElement>();
   let customButton = $state<HTMLButtonElement>();
-  let menu = $state<Popover>();
+  let menu = $state<Menu<DifficultyId>>();
   let custom = $state<Popover>();
 
   const difficulty = $derived(identity.kind === 'custom' ? null : identity.difficulty);
@@ -42,7 +43,6 @@
   );
 
   function choose(id: DifficultyId) {
-    menu?.hide();
     if (id !== difficulty) onchoose(id);
   }
 </script>
@@ -82,12 +82,15 @@
     {selectedLabel}<Icon name="chevronDown" size={18} />
   </button>
 
-  <Popover id="difficulty-menu" label={t('difficulty')} anchor={() => menuButton} bind:this={menu}>
-    {#each difficulties as d (d.id)}
-      <button class="menu-item" class:selected={d.id === difficulty} aria-pressed={d.id === difficulty} onclick={() => choose(d.id)}>
-        {t(d.id)}
-      </button>
-    {/each}
+  <Menu
+    id="difficulty-menu"
+    label={t('difficulty')}
+    anchor={() => menuButton}
+    options={difficulties.map((d) => ({ value: d.id, label: t(d.id) }))}
+    selected={difficulty}
+    onpick={choose}
+    bind:this={menu}
+  >
     <button
       class="menu-item"
       class:selected={identity.kind === 'custom'}
@@ -98,7 +101,7 @@
     >
       {t('customMenu')}
     </button>
-  </Popover>
+  </Menu>
   <!-- Opened from the Custom button, or from the menu on narrow screens where that button is hidden. -->
   <Popover id="custom-popover" label={t('custom')} anchor={() => (customButton?.offsetParent ? customButton : menuButton)} bind:this={custom}>
     <!-- Started again from the offered size whenever that size changes. -->
