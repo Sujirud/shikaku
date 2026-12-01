@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
+  import { tooltip } from './tooltip';
   import { MAX_SIDE } from '../core/identity';
   import { t, type MessageKey } from '../i18n/index.svelte';
 
@@ -28,7 +29,7 @@
     {@const name = t(side.label)}
     <div class="side">
       <span class="name">{name}</span>
-      <button type="button" class="btn icon" aria-label={t('decrease', { name })} disabled={side.get() <= 1} onclick={() => side.set(Math.max(1, side.get() - 1))}>
+      <button type="button" class="btn icon" aria-label={t('decrease', { name })} {@attach tooltip()} disabled={side.get() <= 1} onclick={() => side.set(Math.max(1, side.get() - 1))}>
         <Icon name="minus" />
       </button>
       <input
@@ -42,7 +43,7 @@
         value={side.get()}
         oninput={(e) => side.set(e.currentTarget.valueAsNumber)}
       />
-      <button type="button" class="btn icon" aria-label={t('increase', { name })} disabled={side.get() >= MAX_SIDE} onclick={() => side.set(Math.min(MAX_SIDE, side.get() + 1))}>
+      <button type="button" class="btn icon" aria-label={t('increase', { name })} {@attach tooltip()} disabled={side.get() >= MAX_SIDE} onclick={() => side.set(Math.min(MAX_SIDE, side.get() + 1))}>
         <Icon name="plus" />
       </button>
     </div>

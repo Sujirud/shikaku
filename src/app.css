@@ -211,6 +211,68 @@ dialog {
   padding: 0;
 }
 
+/* Switches and checkboxes are checkbox inputs the game draws itself. A switch is a track with a
+   round thumb that slides to the end and takes the accent colour when on. */
+.switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--btn-lip);
+  appearance: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 120ms ease;
+}
+.switch:checked {
+  background: var(--accent);
+}
+.switch:checked::before {
+  transform: translateX(20px);
+}
+
+/* A checkbox is a rounded box like the fields that fills with the accent colour and a tick. */
+.checkbox {
+  flex: none;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--btn-lip);
+  border-radius: 6px;
+  background: var(--cell);
+  appearance: none;
+  cursor: pointer;
+}
+.checkbox:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.checkbox:checked::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--accent-ink);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
 /* A choice in a popover menu, such as the difficulty or the zoom. */
 .menu-item {
   display: block;
@@ -232,7 +294,8 @@ dialog {
   color: var(--accent-ink);
 }
 
-:root[data-motion="reduced"] .btn {
+:root[data-motion="reduced"] :is(.btn, .switch),
+:root[data-motion="reduced"] .switch::before {
   transition: none;
 }
 

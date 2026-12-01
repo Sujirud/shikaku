@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { modals } from './modals.svelte';
 
   let {
     open,
@@ -23,22 +24,32 @@
   const id = $props.id();
   let dialog = $state<HTMLDialogElement>();
   let heading = $state<HTMLHeadingElement>();
+  /** Counted among the open modals, until its close event. */
+  let counted = false;
 
   // A modal <dialog> keeps focus inside, closes on Esc and returns focus when it closes.
   $effect(() => {
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
+      if (!counted) modals.open++;
+      counted = true;
       if (focusTitle) heading?.focus();
     } else if (!open && dialog.open) dialog.close();
   });
+
+  function closed() {
+    if (counted) modals.open--;
+    counted = false;
+    onclose();
+  }
 </script>
 
 <!-- The content fills the dialog box, so a click that lands on the dialog itself is on the backdrop. -->
 <dialog
   bind:this={dialog}
   aria-labelledby="{id}-title"
-  {onclose}
+  onclose={closed}
   onclick={(e) => {
     if (e.target === e.currentTarget) e.currentTarget.close();
   }}

@@ -1,7 +1,6 @@
 <script lang="ts">
   import Dialog from './Dialog.svelte';
-  import Icon from './Icon.svelte';
-  import Menu from './Menu.svelte';
+  import MenuButton from './MenuButton.svelte';
   import { canVibrate } from './haptics';
   import { motions, type Settings, themes } from '../persist';
   import { languages, t } from '../i18n/index.svelte';
@@ -26,20 +25,10 @@
 <!-- Only the controls change settings. The words of a row name its control for screen readers but
      do nothing when tapped, so a stray tap on a row's text changes nothing. -->
 {#snippet choice(key: string, name: string, value: string, options: { value: string; label: string }[], pick: (value: string) => void)}
-  {@const current = options.find((o) => o.value === value)?.label}
+  {@const current = options.find((o) => o.value === value)?.label ?? ''}
   <div class="setting">
     <span class="name">{name}</span>
-    <button class="btn choice" id="{id}-{key}" popovertarget="{id}-{key}-menu" aria-label="{name}: {current}">
-      {current}<Icon name="chevronDown" size={18} />
-    </button>
-    <Menu
-      id="{id}-{key}-menu"
-      label={name}
-      anchor={() => document.getElementById(`${id}-${key}`) ?? undefined}
-      {options}
-      selected={value}
-      onpick={pick}
-    />
+    <MenuButton id="{id}-{key}-menu" class="choice" label={name} text={current} {options} selected={value} onpick={pick} />
   </div>
 {/snippet}
 
@@ -118,50 +107,13 @@
     font-size: 14px;
   }
 
-  .choice {
+  .setting :global(.choice) {
     flex: none;
     padding: 0 8px 0 14px;
-  }
-
-  /* A track with a round thumb that slides to the end and takes the accent colour when on. */
-  .switch {
-    flex: none;
-    position: relative;
-    width: 46px;
-    height: 26px;
-    margin: 0;
-    border-radius: 999px;
-    background: var(--btn-lip);
-    appearance: none;
-    cursor: pointer;
-    transition: background 120ms ease;
-  }
-  .switch::before {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
-    transition: transform 120ms ease;
-  }
-  .switch:checked {
-    background: var(--accent);
-  }
-  .switch:checked::before {
-    transform: translateX(20px);
   }
 
   .done {
     width: 100%;
     margin-top: 20px;
-  }
-
-  :global(:root[data-motion='reduced']) .switch,
-  :global(:root[data-motion='reduced']) .switch::before {
-    transition: none;
   }
 </style>

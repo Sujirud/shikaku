@@ -30,7 +30,7 @@ export function withSeed(id: Identity, seed: string): Identity {
   return id.kind === 'custom' ? { ...id, seed } : { kind: 'std', difficulty: id.difficulty, seed };
 }
 
-/** Canonical text form, e.g. `std|medium|k3j9x2`: what the generator is seeded with and what saved data compares. */
+/** Canonical text form, e.g. `std|medium|k3j9x2`: what the generator is seeded with, and how two puzzles are told apart. */
 export function identityKey(id: Identity): string {
   switch (id.kind) {
     case 'std':

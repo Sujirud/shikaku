@@ -34,7 +34,7 @@
     <button class="btn primary" onclick={() => onleave(!dontAsk)}>{t('leave')}</button>
   </div>
   <label class="dont-ask">
-    <input type="checkbox" bind:checked={dontAsk} />
+    <input class="checkbox" type="checkbox" bind:checked={dontAsk} />
     {t('dontAskAgain')}
   </label>
 </Dialog>
@@ -64,33 +64,5 @@
     color: var(--muted);
     font-size: 15px;
     cursor: pointer;
-  }
-  /* A rounded box like the game's fields that fills with the accent colour and a tick when on. */
-  input {
-    flex: none;
-    position: relative;
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    border: 2px solid var(--btn-lip);
-    border-radius: 6px;
-    background: var(--cell);
-    appearance: none;
-    cursor: pointer;
-  }
-  input:checked {
-    border-color: var(--accent);
-    background: var(--accent);
-  }
-  input:checked::before {
-    content: '';
-    position: absolute;
-    left: 5px;
-    top: 1px;
-    width: 6px;
-    height: 11px;
-    border: solid var(--accent-ink);
-    border-width: 0 3px 3px 0;
-    transform: rotate(45deg);
   }
 </style>

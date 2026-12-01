@@ -11,11 +11,12 @@
   import { Viewport } from './board/viewport.svelte';
   import { copyText } from './ui/clipboard';
   import { vibrate } from './ui/haptics';
+  import { modals } from './ui/modals.svelte';
   import { applyPageSettings } from './ui/pageSettings';
   import { playSound, setSound } from './ui/sound';
   import type { DifficultyId } from './core/difficulty';
   import { feedbackFor } from './core/feedback';
-  import type { GameAction } from './core/game';
+  import { canClear, canRedo, canUndo, type GameAction, hasProgress } from './core/game';
   import { GENERATOR_VERSION } from './core/generator';
   import { type Identity, identityKey, randomSeed, withSeed } from './core/identity';
   import { formatTime, t } from './i18n/index.svelte';
@@ -48,8 +49,8 @@
   const game = $derived(session.game);
   const time = $derived(formatTime(session.clock.elapsed));
   const sharedLink = $derived(canShare ? shareLink(session.identity) : null);
-  // The clock runs while the puzzle is on screen and nothing covers it.
-  const running = $derived(session.generated !== null && !game.solved && !hidden && !resultOpen && !settingsOpen && !leaving);
+  // The clock runs while the puzzle is on screen and no dialog covers it.
+  const running = $derived(session.generated !== null && !game.solved && !hidden && modals.open === 0);
 
   $effect(() => {
     // Also covers a puzzle that appears while the clock is stopped, such as in a hidden tab.
@@ -124,12 +125,9 @@
     if (solved) resultOpen = true;
   }
 
-  /**
-   * Starts another game, or the same one again: every way to change puzzle comes here. Progress
-   * that would be lost (an unsolved puzzle with something to undo) asks first.
-   */
-  function restart(start: () => void) {
-    if (settings.confirmLeave && !game.solved && game.undo.length > 0) leaving = start;
+  /** Every way to change puzzle, Replay included, comes here; progress that would be lost asks first. */
+  function changePuzzle(start: () => void) {
+    if (settings.confirmLeave && hasProgress(game)) leaving = start;
     else begin(start);
   }
 
@@ -147,9 +145,9 @@
     if (start) begin(start);
   }
 
-  const open = (identity: Identity) => restart(() => session.open(identity));
-  const newPuzzle = () => restart(() => session.newPuzzle());
-  const replay = () => restart(() => session.replay());
+  const open = (identity: Identity) => changePuzzle(() => session.open(identity));
+  const newPuzzle = () => changePuzzle(() => session.newPuzzle());
+  const replay = () => changePuzzle(() => session.replay());
 
   async function share(): Promise<boolean> {
     if (!sharedLink) return false;
@@ -200,9 +198,9 @@
     zoomSteps={viewport.steps}
     seed={session.identity.kind === 'daily' ? null : session.identity.seed}
     link={sharedLink}
-    canUndo={!game.solved && game.undo.length > 0}
-    canRedo={!game.solved && game.redo.length > 0}
-    canClear={!game.solved && game.pieces.length > 0}
+    canUndo={canUndo(game)}
+    canRedo={canRedo(game)}
+    canClear={canClear(game)}
     onnew={newPuzzle}
     onseed={(seed) => open(withSeed(session.identity, seed))}
     onreplay={replay}

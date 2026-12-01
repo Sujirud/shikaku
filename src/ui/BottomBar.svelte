@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import LinkField from './LinkField.svelte';
-  import Menu from './Menu.svelte';
+  import MenuButton from './MenuButton.svelte';
   import Popover from './Popover.svelte';
   import SeedForm from './SeedForm.svelte';
   import { tooltip } from './tooltip';
@@ -52,7 +52,6 @@
   let shareButton = $state<HTMLButtonElement>();
   let seedPopover = $state<Popover>();
   let linkPopover = $state<Popover>();
-  let zoomButton = $state<HTMLButtonElement>();
 
   async function share() {
     if (!(await onshare())) linkPopover?.show();
@@ -64,7 +63,7 @@
     <button class="btn primary new" onclick={onnew} {@attach tooltip(t('newPuzzle'))}>
       <Icon name="plus" /><span class="long">{t('newPuzzle')}</span><span class="short">{t('newPuzzleShort')}</span>
     </button>
-    <button class="btn primary more" aria-label={t('chooseSeed')} bind:this={moreButton} popovertarget="seed-popover" {@attach tooltip(t('chooseSeed'))}>
+    <button class="btn primary more" aria-label={t('chooseSeed')} bind:this={moreButton} popovertarget="seed-popover" {@attach tooltip()}>
       <Icon name="chevronUp" />
     </button>
   </span>
@@ -100,26 +99,19 @@
   {/if}
 
   <span class="separator" aria-hidden="true"></span>
-  <button
-    class="btn zoom"
-    aria-label="{t('zoom')}: {formatPercent(zoom)}"
-    disabled={zoomSteps.length === 0}
-    bind:this={zoomButton}
-    popovertarget="zoom-menu"
-    {@attach tooltip(t('zoom'))}
-  >
-    {formatPercent(zoom)}<Icon name="chevronDown" size={18} />
-  </button>
   <!-- The zoom can sit between steps after a pinch; the step it rounds to counts as chosen. -->
-  <Menu
+  <MenuButton
     id="zoom-menu"
+    class="zoom"
     label={t('zoom')}
-    anchor={() => zoomButton}
+    text={formatPercent(zoom)}
     above
     numeric
+    disabled={zoomSteps.length === 0}
     options={zoomSteps.map((step) => ({ value: step, label: formatPercent(step) }))}
     selected={zoomSteps.find((step) => Math.round(zoom * 100) === step * 100) ?? null}
     onpick={onzoom}
+    {@attach tooltip(t('zoom'))}
   />
 </footer>
 
@@ -161,7 +153,7 @@
     background: var(--line);
   }
 
-  .zoom {
+  .bar :global(.zoom) {
     padding: 0 10px 0 14px;
     font-variant-numeric: tabular-nums;
   }
@@ -201,11 +193,11 @@
       clip: rect(0 0 0 0);
       white-space: nowrap;
     }
-    .zoom {
+    .bar :global(.zoom) {
       padding: 0 6px;
       font-size: 14px;
     }
-    .zoom :global(svg) {
+    .bar :global(.zoom svg) {
       display: none;
     }
   }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import CustomForm from './CustomForm.svelte';
   import Icon from './Icon.svelte';
-  import Menu from './Menu.svelte';
+  import MenuButton from './MenuButton.svelte';
   import Popover from './Popover.svelte';
   import { tooltip } from './tooltip';
   import { t } from '../i18n/index.svelte';
@@ -33,9 +33,8 @@
     onsettings: () => void;
   } = $props();
 
-  let menuButton = $state<HTMLButtonElement>();
   let customButton = $state<HTMLButtonElement>();
-  let menu = $state<Menu<DifficultyId>>();
+  let menu = $state<MenuButton<DifficultyId>>();
   let custom = $state<Popover>();
 
   const difficulty = $derived(identity.kind === 'custom' ? null : identity.difficulty);
@@ -52,7 +51,7 @@
   <h1 class="title">{t('appName')}</h1>
   <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   {#if solved}
-    <button class="timer solved" aria-label={t('showResult', { time })} onclick={onresult} {@attach tooltip(t('showResult', { time }))}>
+    <button class="timer solved" aria-label={t('showResult', { time })} onclick={onresult} {@attach tooltip()}>
       <Icon name="check" size={16} />{time}
     </button>
   {:else if showTimer}
@@ -61,7 +60,7 @@
 
   <span class="spacer"></span>
 
-  <button class="btn daily" aria-label={t('daily')} {@attach tooltip(t('daily'))}><Icon name="calendar" /><span class="label">{t('daily')}</span></button>
+  <button class="btn daily" aria-label={t('daily')} {@attach tooltip()}><Icon name="calendar" /><span class="label">{t('daily')}</span></button>
 
   <div class="segmented" role="group" aria-label={t('difficulty')}>
     {#each difficulties as d (d.id)}
@@ -79,14 +78,11 @@
   >
     {identity.kind === 'custom' ? selectedLabel : t('custom')}
   </button>
-  <button class="btn menu" bind:this={menuButton} popovertarget="difficulty-menu" aria-label="{t('difficulty')}: {selectedLabel}">
-    {selectedLabel}<Icon name="chevronDown" size={18} />
-  </button>
-
-  <Menu
+  <MenuButton
     id="difficulty-menu"
+    class="menu"
     label={t('difficulty')}
-    anchor={() => menuButton}
+    text={selectedLabel}
     options={difficulties.map((d) => ({ value: d.id, label: t(d.id) }))}
     selected={difficulty}
     onpick={choose}
@@ -102,9 +98,9 @@
     >
       {t('customMenu')}
     </button>
-  </Menu>
+  </MenuButton>
   <!-- Opened from the Custom button, or from the menu on narrow screens where that button is hidden. -->
-  <Popover id="custom-popover" label={t('custom')} anchor={() => (customButton?.offsetParent ? customButton : menuButton)} bind:this={custom}>
+  <Popover id="custom-popover" label={t('custom')} anchor={() => (customButton?.offsetParent ? customButton : menu?.anchor())} bind:this={custom}>
     <!-- Started again from the offered size whenever that size changes. -->
     {#key customSize}
       <CustomForm
@@ -117,9 +113,9 @@
     {/key}
   </Popover>
 
-  <button class="btn icon" aria-label={t('stats')} {@attach tooltip(t('stats'))}><Icon name="stats" /></button>
-  <button class="btn icon" aria-label={t('howToPlay')} {@attach tooltip(t('howToPlay'))}><Icon name="help" /></button>
-  <button class="btn icon" aria-label={t('settings')} onclick={onsettings} {@attach tooltip(t('settings'))}><Icon name="settings" /></button>
+  <button class="btn icon" aria-label={t('stats')} {@attach tooltip()}><Icon name="stats" /></button>
+  <button class="btn icon" aria-label={t('howToPlay')} {@attach tooltip()}><Icon name="help" /></button>
+  <button class="btn icon" aria-label={t('settings')} onclick={onsettings} {@attach tooltip()}><Icon name="settings" /></button>
 </header>
 
 <style>
@@ -205,7 +201,7 @@
     box-shadow: 0 2px 0 var(--accent-lip);
   }
 
-  .menu {
+  .bar :global(.menu) {
     display: none;
     padding: 0 8px 0 12px;
   }
@@ -215,7 +211,7 @@
     .custom {
       display: none;
     }
-    .menu {
+    .bar :global(.menu) {
       display: inline-flex;
     }
   }
@@ -251,7 +247,7 @@
     .daily .label {
       display: none;
     }
-    .menu {
+    .bar :global(.menu) {
       padding: 0 6px 0 10px;
       font-size: 15px;
     }

@@ -51,12 +51,16 @@ function visibleText(element: HTMLElement): string {
   return text.trim();
 }
 
-/** Shows `text` next to the button, unless the button already shows exactly that. */
-export function tooltip(text: string): Attachment<HTMLElement> {
+/**
+ * Shows `text` next to the button, unless the button already shows exactly that. Without `text`, the
+ * button's `aria-label` is shown: an icon button's name and its tooltip are the same words.
+ */
+export function tooltip(text?: string): Attachment<HTMLElement> {
   return (element) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const open = () => {
-      if (visibleText(element) !== text) show(element, text);
+      const shown = text ?? element.getAttribute('aria-label') ?? '';
+      if (shown && visibleText(element) !== shown) show(element, shown);
     };
     const close = () => {
       clearTimeout(timer);

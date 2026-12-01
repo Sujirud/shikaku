@@ -29,6 +29,14 @@ export const HISTORY_LIMIT = 500;
 
 export const newGame = (): Game => ({ pieces: [], undo: [], redo: [], solved: false });
 
+// What the player may do: a solved board is locked.
+export const canUndo = (game: Game) => !game.solved && game.undo.length > 0;
+export const canRedo = (game: Game) => !game.solved && game.redo.length > 0;
+export const canClear = (game: Game) => !game.solved && game.pieces.length > 0;
+
+/** Whether changing puzzle would lose something: an unsolved game with an action to undo. */
+export const hasProgress = canUndo;
+
 /** The game after an action. A solved board is locked, and actions that change nothing leave the game as it is. */
 export function play(puzzle: Puzzle, game: Game, action: GameAction): Game {
   if (game.solved) return game;
