@@ -1,19 +1,36 @@
 <script lang="ts">
-  import type { Puzzle } from '../core/puzzle';
+  import type { Piece } from '../core/game';
+  import { contains, type Puzzle, type Rect } from '../core/puzzle';
   import { t } from '../i18n/index.svelte';
   import { GAP, PADDING } from './geometry';
 
-  let { puzzle, cell }: { puzzle: Puzzle; cell: number } = $props();
+  let {
+    puzzle,
+    pieces,
+    aim,
+    cell,
+    element = $bindable(),
+  }: {
+    puzzle: Puzzle;
+    pieces: Piece[];
+    /** The rectangle being drawn and the colour it will get. */
+    aim: { rect: Rect; color: number } | null;
+    cell: number;
+    element?: HTMLElement;
+  } = $props();
 
-  const values = $derived.by(() => {
-    const grid: (number | null)[] = new Array(puzzle.width * puzzle.height).fill(null);
-    for (const c of puzzle.clues) grid[c.y * puzzle.width + c.x] = c.n;
+  const covered = $derived.by(() => {
+    const grid = new Uint8Array(puzzle.width * puzzle.height);
+    for (const p of pieces) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y * puzzle.width + x] = 1;
     return grid;
   });
 </script>
 
+<!-- Cells are a grid underneath; pieces, the aim, clues and the aim's size tag are absolutely
+     positioned layers on top, all measured in cells so zooming only changes --c. -->
 <div
   class="board"
+  bind:this={element}
   role="group"
   aria-label={t('board', { width: puzzle.width, height: puzzle.height })}
   style:--c="{cell}px"
@@ -21,13 +38,47 @@
   style:--gap={GAP}
   style:--pad={PADDING}
 >
-  {#each values as n, i (i)}
-    <div class="cell">{n ?? ''}</div>
+  {#each covered as isCovered, i (i)}
+    <div class="cell" class:covered={isCovered}></div>
   {/each}
+
+  {#each pieces as p (`${p.x},${p.y}`)}
+    <div class="piece" style:--x={p.x} style:--y={p.y} style:--w={p.w} style:--h={p.h} style:--color="var(--piece-{p.color})"></div>
+  {/each}
+
+  {#if aim}
+    {@const r = aim.rect}
+    <div class="aim" style:--x={r.x} style:--y={r.y} style:--w={r.w} style:--h={r.h} style:--color="var(--piece-{aim.color})"></div>
+  {/if}
+
+  {#each puzzle.clues as c (`${c.x},${c.y}`)}
+    <div
+      class="clue"
+      class:on-piece={covered[c.y * puzzle.width + c.x]}
+      class:aimed={aim && contains(aim.rect, c.x, c.y)}
+      style:--x={c.x}
+      style:--y={c.y}
+      style:--w="1"
+      style:--h="1"
+    >
+      {c.n}
+    </div>
+  {/each}
+
+  {#if aim}
+    {@const r = aim.rect}
+    <div class="tag" style:--x={r.x} style:--y={r.y} style:--w={r.w} style:--h={r.h} style:--color="var(--piece-{aim.color})">
+      <span>{t('aimSize', { width: r.w, height: r.h, area: r.w * r.h })}</span>
+    </div>
+  {/if}
 </div>
 
 <style>
   .board {
+    --pitch: calc(var(--c) * (1 + var(--gap)));
+    --radius: calc(var(--c) * 0.18);
+    --lip: max(3px, calc(var(--c) * 0.05));
+    position: relative;
     display: grid;
     grid-template-columns: repeat(var(--cols), var(--c));
     grid-auto-rows: var(--c);
@@ -38,15 +89,83 @@
   }
 
   .cell {
+    border-radius: var(--radius);
+    background: var(--cell);
+    box-shadow: 0 var(--lip) 0 var(--cell-lip);
+  }
+  /* A piece hides the cells it covers, or their lips would show below it. */
+  .cell.covered {
+    visibility: hidden;
+  }
+
+  /* Placed in cells: --x, --y is the top-left cell, --w × --h the size. */
+  .piece,
+  .aim,
+  .clue,
+  .tag {
+    position: absolute;
+    left: calc(var(--c) * var(--pad) + var(--x) * var(--pitch));
+    top: calc(var(--c) * var(--pad) + var(--y) * var(--pitch));
+    width: calc(var(--w) * var(--pitch) - var(--c) * var(--gap));
+    height: calc(var(--h) * var(--pitch) - var(--c) * var(--gap));
+  }
+
+  /* One block across its cells, with the seams between them barely showing. */
+  .piece {
+    --seam: rgb(43 39 69 / 0.05);
+    border-radius: calc(var(--radius) + 2px);
+    background-color: var(--color);
+    background-image:
+      repeating-linear-gradient(to right, transparent 0 var(--c), var(--seam) var(--c) var(--pitch)),
+      repeating-linear-gradient(to bottom, transparent 0 var(--c), var(--seam) var(--c) var(--pitch));
+    box-shadow: 0 var(--lip) 0 rgb(0 0 0 / 0.22);
+  }
+
+  /* A thick outline just outside the rectangle, over a see-through fill. */
+  .aim {
+    margin: -6px;
+    width: calc(var(--w) * var(--pitch) - var(--c) * var(--gap) + 12px);
+    height: calc(var(--h) * var(--pitch) - var(--c) * var(--gap) + 12px);
+    border: 5px solid var(--color);
+    border-radius: calc(var(--radius) + 8px);
+    background: color-mix(in srgb, var(--color) 45%, transparent) padding-box;
+  }
+
+  .clue {
     display: grid;
     place-items: center;
-    border-radius: calc(var(--c) * 0.18);
-    background: var(--cell);
-    box-shadow: 0 max(3px, calc(var(--c) * 0.05)) 0 var(--cell-lip);
     color: var(--clue);
     font-weight: 700;
     font-size: calc(var(--c) * 0.46);
     line-height: 1;
     font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .clue.aimed {
+    color: var(--clue-aim);
+  }
+  /* Under the aim a placed piece still shows through light, so its clue keeps the dark ink. */
+  .clue.on-piece {
+    color: var(--clue-on-piece);
+  }
+
+  /* The w×h=area label sits a little below the middle of the aim, clear of a clue in the centre cell. */
+  .tag {
+    display: grid;
+    place-items: center;
+    padding-top: calc(var(--c) * 0.24);
+    pointer-events: none;
+  }
+  .tag span {
+    padding: 2px 10px;
+    border: 3px solid var(--color);
+    border-radius: 12px;
+    background: rgb(70 72 60 / 0.85);
+    color: #fff;
+    font-weight: 700;
+    font-size: max(13px, calc(var(--c) * 0.32));
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 </style>

@@ -1,31 +1,24 @@
 <script lang="ts">
   import TopBar from './ui/TopBar.svelte';
   import BottomBar from './ui/BottomBar.svelte';
-  import Board from './board/Board.svelte';
-  import { fitCellSize } from './board/geometry';
-  import type { Puzzle } from './core/puzzle';
+  import Stage from './board/Stage.svelte';
+  import { type GameAction, newGame, play } from './core/game';
+  import { type Identity, puzzleFor, randomSeed } from './core/identity';
 
-  const puzzle: Puzzle = {
-    width: 5,
-    height: 5,
-    clues: [
-      { x: 2, y: 1, n: 1 }, { x: 3, y: 1, n: 2 }, { x: 1, y: 0, n: 2 }, { x: 4, y: 3, n: 6 },
-      { x: 0, y: 1, n: 4 }, { x: 1, y: 4, n: 3 }, { x: 1, y: 2, n: 4 }, { x: 4, y: 0, n: 3 },
-    ],
-  };
+  const identity = { kind: 'std', difficulty: 'easy', seed: randomSeed() } as const satisfies Identity;
+  const generated = puzzleFor(identity);
+  let game = $state.raw(newGame());
 
-  let stageWidth = $state(0);
-  let stageHeight = $state(0);
-  const cell = $derived(fitCellSize(puzzle.width, puzzle.height, stageWidth, stageHeight));
+  function onaction(action: GameAction) {
+    if (generated) game = play(generated.puzzle, game, action);
+  }
 </script>
 
 <div class="app">
-  <TopBar difficulty="easy" time="0:00" />
-  <main class="stage" bind:clientWidth={stageWidth} bind:clientHeight={stageHeight}>
-    {#if cell > 0}
-      <Board {puzzle} {cell} />
-    {/if}
-  </main>
+  <TopBar difficulty={identity.difficulty} time="0:00" />
+  {#if generated}
+    <Stage puzzle={generated.puzzle} pieces={game.pieces} locked={game.solved} {onaction} />
+  {/if}
   <BottomBar zoom={100} />
 </div>
 
@@ -35,14 +28,5 @@
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
-  }
-
-  .stage {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
   }
 </style>

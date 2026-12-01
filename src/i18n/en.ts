@@ -22,6 +22,7 @@ const en = {
   clear: 'Clear',
   zoom: 'Zoom',
   board: 'Puzzle board, {width} by {height}',
+  aimSize: '{width}×{height}={area}',
 } satisfies Record<string, string>;
 
 export default en;

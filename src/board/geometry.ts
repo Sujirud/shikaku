@@ -13,3 +13,17 @@ export function fitCellSize(cols: number, rows: number, areaWidth: number, areaH
   const h = Math.max(0, areaHeight - 2 * margin) / boardSpan(rows);
   return Math.min(w, h);
 }
+
+/**
+ * The cell under a point, given relative to the board's box (panel padding included) and the
+ * box's rendered size, so it holds at any zoom. A point in a gap belongs to the cell before it;
+ * points beyond the cells are clamped to the nearest one, which is how a drag released outside
+ * the board ends at its edge.
+ */
+export function cellAt(x: number, y: number, width: number, height: number, cols: number, rows: number): { x: number; y: number } {
+  const index = (offset: number, size: number, count: number) => {
+    const units = (offset / size) * boardSpan(count) - PADDING;
+    return Math.min(count - 1, Math.max(0, Math.floor(units / (1 + GAP))));
+  };
+  return { x: index(x, width, cols), y: index(y, height, rows) };
+}

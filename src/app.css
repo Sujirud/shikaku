@@ -11,6 +11,9 @@
   --piece-6: #ccb4ff;
   --piece-7: #feb6ce;
 
+  /* Pieces are pastel in both themes, so their clues are always dark. */
+  --clue-on-piece: #2b2745;
+
   --accent: #6cc4ea;
   --accent-ink: #13303d;
   --accent-lip: #3f8fb2;
@@ -32,6 +35,8 @@
   --muted: #5d6475;
   --focus: #2f7ea3;
   --clue: #1f2330;
+  /* The aim's see-through fill is light over a light cell and dark over a dark one. */
+  --clue-aim: #2b2745;
 }
 
 /* Light values above are the base. Dark applies from the system preference unless the theme is forced to light, or when it is forced to dark. */
@@ -50,6 +55,7 @@
     --muted: #a3a9ba;
     --focus: #6cc4ea;
     --clue: #ffffff;
+    --clue-aim: #fff8c8;
   }
 }
 :root[data-theme="dark"] {
@@ -66,6 +72,7 @@
   --muted: #a3a9ba;
   --focus: #6cc4ea;
   --clue: #ffffff;
+  --clue-aim: #fff8c8;
 }
 
 *,

@@ -11,6 +11,20 @@ export type Identity =
 const MAX_SIDE = 36;
 const MAX_SEED_LENGTH = 32;
 
+const SEED_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+/** A fresh seed for a random puzzle: six lowercase letters and digits, short enough to read out. */
+export function randomSeed(): string {
+  const bytes = new Uint8Array(1);
+  let seed = '';
+  while (seed.length < 6) {
+    crypto.getRandomValues(bytes);
+    // 252 is the largest multiple of 36 that fits a byte; larger bytes would favour the first letters.
+    if (bytes[0] < 252) seed += SEED_ALPHABET[bytes[0] % 36];
+  }
+  return seed;
+}
+
 /** Canonical text form, e.g. `std|medium|k3j9x2`: what the generator is seeded with and what saved data compares. */
 export function identityKey(id: Identity): string {
   switch (id.kind) {
