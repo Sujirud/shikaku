@@ -8,6 +8,7 @@
   import Stage from './board/Stage.svelte';
   import { Viewport } from './board/viewport.svelte';
   import { copyText } from './ui/clipboard';
+  import { applyPageSettings } from './ui/pageSettings';
   import type { DifficultyId } from './core/difficulty';
   import type { GameAction } from './core/game';
   import { GENERATOR_VERSION } from './core/generator';
@@ -66,6 +67,7 @@
   function changeSettings(next: Settings) {
     settings = next;
     storedSettings.write(next);
+    applyPageSettings(next);
   }
 
   function onaction(action: GameAction) {
@@ -101,6 +103,7 @@
   <TopBar
     identity={session.identity}
     {time}
+    showTimer={settings.showTimer}
     solved={game.solved}
     {customSize}
     onchoose={(d: DifficultyId) => open({ kind: 'std', difficulty: d, seed: randomSeed() })}

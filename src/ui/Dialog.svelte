@@ -4,11 +4,17 @@
   let {
     open,
     title,
+    focusTitle = false,
     onclose,
     children,
   }: {
     open: boolean;
     title: string;
+    /**
+     * Start on the title instead of the first control: for long dialogs, so their top stays in view
+     * and Tab walks down from it.
+     */
+    focusTitle?: boolean;
     /** Called however the dialog closes: Esc, a click outside, or `open` turning false. */
     onclose: () => void;
     children: Snippet;
@@ -16,12 +22,15 @@
 
   const id = $props.id();
   let dialog = $state<HTMLDialogElement>();
+  let heading = $state<HTMLHeadingElement>();
 
   // A modal <dialog> keeps focus inside, closes on Esc and returns focus when it closes.
   $effect(() => {
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      if (focusTitle) heading?.focus();
+    } else if (!open && dialog.open) dialog.close();
   });
 </script>
 
@@ -35,7 +44,9 @@
   }}
 >
   <div class="content">
-    <h2 id="{id}-title">{title}</h2>
+    <!-- Focusable by script only, and only when asked: otherwise the dialog would start on it. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <h2 id="{id}-title" tabindex={focusTitle ? -1 : undefined} bind:this={heading}>{title}</h2>
     {@render children()}
   </div>
 </dialog>
@@ -64,5 +75,9 @@
     margin: 0 0 16px;
     text-align: center;
     font-size: 24px;
+  }
+  /* Only a starting point for Tab, not a control. */
+  h2:focus {
+    outline: none;
   }
 </style>

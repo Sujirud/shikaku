@@ -1,7 +1,8 @@
 <script lang="ts">
   import Dialog from './Dialog.svelte';
-  import type { Settings } from '../persist';
-  import { t } from '../i18n/index.svelte';
+  import Icon from './Icon.svelte';
+  import { motions, type Settings, themes } from '../persist';
+  import { languages, t } from '../i18n/index.svelte';
 
   let {
     open,
@@ -17,25 +18,66 @@
   } = $props();
 
   const id = $props.id();
+  const change = (patch: Partial<Settings>) => onchange({ ...settings, ...patch });
 </script>
 
-<Dialog {open} title={t('settings')} {onclose}>
-  <!-- The whole row toggles; the switch is named by the setting and described by its hint. -->
+{#snippet choice(key: string, name: string, value: string, options: [string, string][], pick: (value: string) => void)}
+  <div class="setting">
+    <label class="name" for="{id}-{key}">{name}</label>
+    <span class="select">
+      <select class="btn" id="{id}-{key}" {value} onchange={(e) => pick(e.currentTarget.value)}>
+        {#each options as [option, label] (option)}
+          <option value={option}>{label}</option>
+        {/each}
+      </select>
+      <Icon name="chevronDown" size={18} />
+    </span>
+  </div>
+{/snippet}
+
+<!-- The whole row toggles the switch, which is named by its setting and described by its hint. -->
+{#snippet toggle(key: string, name: string, hint: string | null, checked: boolean, set: (on: boolean) => void)}
   <label class="setting">
     <span class="text">
-      <span class="name" id="{id}-two-click">{t('twoClick')}</span>
-      <span class="hint" id="{id}-two-click-hint">{t('twoClickHint')}</span>
+      <span class="name" id="{id}-{key}">{name}</span>
+      {#if hint}<span class="hint" id="{id}-{key}-hint">{hint}</span>{/if}
     </span>
     <input
       class="switch"
       type="checkbox"
       role="switch"
-      checked={settings.twoClick}
-      aria-labelledby="{id}-two-click"
-      aria-describedby="{id}-two-click-hint"
-      onchange={(e) => onchange({ ...settings, twoClick: e.currentTarget.checked })}
+      {checked}
+      aria-labelledby="{id}-{key}"
+      aria-describedby={hint ? `${id}-${key}-hint` : undefined}
+      onchange={(e) => set(e.currentTarget.checked)}
     />
   </label>
+{/snippet}
+
+<Dialog {open} title={t('settings')} focusTitle {onclose}>
+  {@render choice(
+    'language',
+    t('language'),
+    settings.language,
+    [['system', t('system')], ...languages.map((l): [string, string] => [l.code, l.name])],
+    (language) => change({ language }),
+  )}
+  {@render choice(
+    'theme',
+    t('theme'),
+    settings.theme,
+    themes.map((theme) => [theme, t(theme)]),
+    (theme) => change({ theme: theme as Settings['theme'] }),
+  )}
+  {@render choice(
+    'motion',
+    t('motion'),
+    settings.motion,
+    motions.map((motion) => [motion, t(motion)]),
+    (motion) => change({ motion: motion as Settings['motion'] }),
+  )}
+  {@render toggle('two-click', t('twoClick'), t('twoClickHint'), settings.twoClick, (twoClick) => change({ twoClick }))}
+  {@render toggle('timer', t('showTimer'), null, settings.showTimer, (showTimer) => change({ showTimer }))}
   <button class="btn primary done" onclick={onclose}>{t('done')}</button>
 </Dialog>
 
@@ -44,8 +86,11 @@
     display: flex;
     align-items: center;
     gap: 16px;
+    min-height: 64px;
     padding: 12px 0;
     border-bottom: 1px solid var(--line);
+  }
+  label {
     cursor: pointer;
   }
   .text {
@@ -54,12 +99,31 @@
     gap: 2px;
   }
   .name {
+    flex: 1;
     font-weight: 700;
     font-size: 17px;
   }
   .hint {
     color: var(--muted);
     font-size: 14px;
+  }
+
+  /* A native list, so phones show their own picker, dressed as a button with a chevron. */
+  .select {
+    position: relative;
+    flex: none;
+  }
+  select {
+    padding: 0 36px 0 14px;
+    font-family: inherit;
+    appearance: none;
+  }
+  .select :global(svg) {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    translate: 0 -50%;
+    pointer-events: none;
   }
 
   /* A track with a round thumb that slides to the end and takes the accent colour when on. */
@@ -99,10 +163,8 @@
     margin-top: 20px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .switch,
-    .switch::before {
-      transition: none;
-    }
+  :global(:root[data-motion='reduced']) .switch,
+  :global(:root[data-motion='reduced']) .switch::before {
+    transition: none;
   }
 </style>

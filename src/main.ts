@@ -1,10 +1,11 @@
 import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
-import { setLanguage, systemLanguage } from './i18n/index.svelte';
+import { settings } from './persist';
+import { applyPageSettings } from './ui/pageSettings';
 import { preventPageZoom } from './ui/preventPageZoom';
 
-setLanguage(systemLanguage(navigator.languages));
+applyPageSettings(settings.read());
 preventPageZoom();
 
 // A page saved with "Save Page As → complete" keeps the rendered markup next to this script;

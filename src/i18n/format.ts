@@ -1,3 +1,11 @@
+/**
+ * The locale for numbers and dates in a UI language: the browser's first preference in that
+ * language keeps its region (en-GB writes "30 Nov", en-US "Nov 30"), otherwise the bare language.
+ */
+export function formattingLocale(language: string, preferred: readonly string[]): string {
+  return preferred.find((tag) => tag.toLowerCase().split('-')[0] === language) ?? language;
+}
+
 /** Play time as `m:ss`, or `h:mm:ss` from an hour on, with the locale's digits. */
 export function formatClock(ms: number, locale: string): string {
   const total = Math.floor(ms / 1000);

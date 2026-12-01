@@ -9,6 +9,7 @@
   let {
     identity,
     time,
+    showTimer,
     solved,
     customSize,
     onchoose,
@@ -18,6 +19,8 @@
   }: {
     identity: Identity;
     time: string;
+    /** Off hides the clock while playing; a solved puzzle always shows its time. */
+    showTimer: boolean;
     solved: boolean;
     /** The size the Custom popover offers. */
     customSize: { width: number; height: number };
@@ -51,7 +54,7 @@
     <button class="timer solved" title={t('showResult', { time })} aria-label={t('showResult', { time })} onclick={onresult}>
       <Icon name="check" size={16} />{time}
     </button>
-  {:else}
+  {:else if showTimer}
     <span class="timer" role="timer" aria-label={t('time')}>{time}</span>
   {/if}
 

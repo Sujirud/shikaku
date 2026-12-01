@@ -27,9 +27,7 @@
     transform: translate(-50%, 0);
     opacity: 1;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .toast {
-      transition: none;
-    }
+  :global(:root[data-motion='reduced']) .toast {
+    transition: none;
   }
 </style>

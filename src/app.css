@@ -200,8 +200,6 @@ button {
   color: var(--accent-ink);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn {
-    transition: none;
-  }
+:root[data-motion="reduced"] .btn {
+  transition: none;
 }

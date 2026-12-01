@@ -13,11 +13,12 @@ Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 - With the keyboard, Tab to the board and move the cursor with the arrow keys. Space or Enter starts a rectangle at the cursor, the arrows stretch it and Space or Enter places it; ending on the cell where it started works like a tap. Delete removes the piece under the cursor and Esc cancels. Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z or Ctrl+Y redoes, + and - zoom, and 0 shows the whole board.
 - Two-click select, in Settings, draws by tapping two corners instead of dragging: tap one cell, then another, and the rectangle between them is placed (tap the same cell twice for a 1×1 piece, or to remove a piece). Dragging on the board then moves it; Esc or a tap outside the board drops the first corner. With a mouse, the rectangle follows the pointer until the second click.
 - On a touch screen, draw with one finger; the size of the rectangle shows above your finger. Pinch with two fingers to zoom and move the board together, or drag the empty space around the board with one finger. A second finger while drawing cancels the drawing.
+- Settings (the gear) chooses the language, a light or dark theme, reduced motion and whether the timer shows while you play; System follows the browser and the device. Every choice applies at once and is remembered.
 - The address bar always names the puzzle being played, and Share copies a link that opens the same puzzle for anyone. The ^ next to New Puzzle shows the puzzle's seed and plays any seed you type.
 
 To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file. Mobile browsers handle saved pages poorly, so on a phone play on the website.
 
-The game keeps its data (such as the last custom size) in the browser only. The website and a copy opened from disk each keep their own, so they do not see each other's data.
+The game keeps its data (such as your settings and the last custom size) in the browser only. The website and a copy opened from disk each keep their own, so they do not see each other's data.
 
 ## Develop
 
