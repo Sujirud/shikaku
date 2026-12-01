@@ -3,6 +3,7 @@
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
   import Popover from './Popover.svelte';
+  import { tooltip } from './tooltip';
   import { t } from '../i18n/index.svelte';
   import { difficulties, type DifficultyId } from '../core/difficulty';
   import type { Identity } from '../core/identity';
@@ -51,7 +52,7 @@
   <h1 class="title">{t('appName')}</h1>
   <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   {#if solved}
-    <button class="timer solved" title={t('showResult', { time })} aria-label={t('showResult', { time })} onclick={onresult}>
+    <button class="timer solved" aria-label={t('showResult', { time })} onclick={onresult} {@attach tooltip(t('showResult', { time }))}>
       <Icon name="check" size={16} />{time}
     </button>
   {:else if showTimer}
@@ -60,7 +61,7 @@
 
   <span class="spacer"></span>
 
-  <button class="btn daily" title={t('daily')}><Icon name="calendar" /><span class="label">{t('daily')}</span></button>
+  <button class="btn daily" aria-label={t('daily')} {@attach tooltip(t('daily'))}><Icon name="calendar" /><span class="label">{t('daily')}</span></button>
 
   <div class="segmented" role="group" aria-label={t('difficulty')}>
     {#each difficulties as d (d.id)}
@@ -116,9 +117,9 @@
     {/key}
   </Popover>
 
-  <button class="btn icon" title={t('stats')} aria-label={t('stats')}><Icon name="stats" /></button>
-  <button class="btn icon" title={t('howToPlay')} aria-label={t('howToPlay')}><Icon name="help" /></button>
-  <button class="btn icon" title={t('settings')} aria-label={t('settings')} onclick={onsettings}><Icon name="settings" /></button>
+  <button class="btn icon" aria-label={t('stats')} {@attach tooltip(t('stats'))}><Icon name="stats" /></button>
+  <button class="btn icon" aria-label={t('howToPlay')} {@attach tooltip(t('howToPlay'))}><Icon name="help" /></button>
+  <button class="btn icon" aria-label={t('settings')} onclick={onsettings} {@attach tooltip(t('settings'))}><Icon name="settings" /></button>
 </header>
 
 <style>

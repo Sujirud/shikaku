@@ -65,11 +65,32 @@
     font-size: 15px;
     cursor: pointer;
   }
+  /* A rounded box like the game's fields that fills with the accent colour and a tick when on. */
   input {
-    width: 18px;
-    height: 18px;
+    flex: none;
+    position: relative;
+    width: 22px;
+    height: 22px;
     margin: 0;
-    accent-color: var(--accent);
+    border: 2px solid var(--btn-lip);
+    border-radius: 6px;
+    background: var(--cell);
+    appearance: none;
     cursor: pointer;
+  }
+  input:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  input:checked::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 1px;
+    width: 6px;
+    height: 11px;
+    border: solid var(--accent-ink);
+    border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
   }
 </style>

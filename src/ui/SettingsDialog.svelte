@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
+  import Menu from './Menu.svelte';
   import { canVibrate } from './haptics';
   import { motions, type Settings, themes } from '../persist';
   import { languages, t } from '../i18n/index.svelte';
@@ -22,23 +23,28 @@
   const change = (patch: Partial<Settings>) => onchange({ ...settings, ...patch });
 </script>
 
-{#snippet choice(key: string, name: string, value: string, options: [string, string][], pick: (value: string) => void)}
+<!-- Only the controls change settings. The words of a row name its control for screen readers but
+     do nothing when tapped, so a stray tap on a row's text changes nothing. -->
+{#snippet choice(key: string, name: string, value: string, options: { value: string; label: string }[], pick: (value: string) => void)}
+  {@const current = options.find((o) => o.value === value)?.label}
   <div class="setting">
-    <label class="name" for="{id}-{key}">{name}</label>
-    <span class="select">
-      <select class="btn" id="{id}-{key}" {value} onchange={(e) => pick(e.currentTarget.value)}>
-        {#each options as [option, label] (option)}
-          <option value={option}>{label}</option>
-        {/each}
-      </select>
-      <Icon name="chevronDown" size={18} />
-    </span>
+    <span class="name">{name}</span>
+    <button class="btn choice" id="{id}-{key}" popovertarget="{id}-{key}-menu" aria-label="{name}: {current}">
+      {current}<Icon name="chevronDown" size={18} />
+    </button>
+    <Menu
+      id="{id}-{key}-menu"
+      label={name}
+      anchor={() => document.getElementById(`${id}-${key}`) ?? undefined}
+      {options}
+      selected={value}
+      onpick={pick}
+    />
   </div>
 {/snippet}
 
-<!-- The whole row toggles the switch, which is named by its setting and described by its hint. -->
 {#snippet toggle(key: string, name: string, hint: string | null, checked: boolean, set: (on: boolean) => void)}
-  <label class="setting">
+  <div class="setting">
     <span class="text">
       <span class="name" id="{id}-{key}">{name}</span>
       {#if hint}<span class="hint" id="{id}-{key}-hint">{hint}</span>{/if}
@@ -52,7 +58,7 @@
       aria-describedby={hint ? `${id}-${key}-hint` : undefined}
       onchange={(e) => set(e.currentTarget.checked)}
     />
-  </label>
+  </div>
 {/snippet}
 
 <Dialog {open} title={t('settings')} focusTitle {onclose}>
@@ -60,21 +66,21 @@
     'language',
     t('language'),
     settings.language,
-    [['system', t('system')], ...languages.map((l): [string, string] => [l.code, l.name])],
+    [{ value: 'system', label: t('system') }, ...languages.map((l) => ({ value: l.code, label: l.name }))],
     (language) => change({ language }),
   )}
   {@render choice(
     'theme',
     t('theme'),
     settings.theme,
-    themes.map((theme) => [theme, t(theme)]),
+    themes.map((theme) => ({ value: theme, label: t(theme) })),
     (theme) => change({ theme: theme as Settings['theme'] }),
   )}
   {@render choice(
     'motion',
     t('motion'),
     settings.motion,
-    motions.map((motion) => [motion, t(motion)]),
+    motions.map((motion) => ({ value: motion, label: t(motion) })),
     (motion) => change({ motion: motion as Settings['motion'] }),
   )}
   {@render toggle('two-click', t('twoClick'), t('twoClickHint'), settings.twoClick, (twoClick) => change({ twoClick }))}
@@ -97,9 +103,6 @@
     padding: 12px 0;
     border-bottom: 1px solid var(--line);
   }
-  label {
-    cursor: pointer;
-  }
   .text {
     flex: 1;
     display: grid;
@@ -115,22 +118,9 @@
     font-size: 14px;
   }
 
-  /* A native list, so phones show their own picker, dressed as a button with a chevron. */
-  .select {
-    position: relative;
+  .choice {
     flex: none;
-  }
-  select {
-    padding: 0 36px 0 14px;
-    font-family: inherit;
-    appearance: none;
-  }
-  .select :global(svg) {
-    position: absolute;
-    top: 50%;
-    right: 12px;
-    translate: 0 -50%;
-    pointer-events: none;
+    padding: 0 8px 0 14px;
   }
 
   /* A track with a round thumb that slides to the end and takes the accent colour when on. */

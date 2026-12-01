@@ -4,6 +4,7 @@
   import Menu from './Menu.svelte';
   import Popover from './Popover.svelte';
   import SeedForm from './SeedForm.svelte';
+  import { tooltip } from './tooltip';
   import type { IconName } from './icons';
   import { formatPercent, t } from '../i18n/index.svelte';
   import type { MessageKey } from '../i18n/index.svelte';
@@ -60,10 +61,10 @@
 
 <footer class="bar">
   <span class="split">
-    <button class="btn primary new" title={t('newPuzzle')} onclick={onnew}>
+    <button class="btn primary new" onclick={onnew} {@attach tooltip(t('newPuzzle'))}>
       <Icon name="plus" /><span class="long">{t('newPuzzle')}</span><span class="short">{t('newPuzzleShort')}</span>
     </button>
-    <button class="btn primary more" title={t('chooseSeed')} aria-label={t('chooseSeed')} bind:this={moreButton} popovertarget="seed-popover">
+    <button class="btn primary more" aria-label={t('chooseSeed')} bind:this={moreButton} popovertarget="seed-popover" {@attach tooltip(t('chooseSeed'))}>
       <Icon name="chevronUp" />
     </button>
   </span>
@@ -78,14 +79,14 @@
   </Popover>
 
   {#snippet tool(icon: IconName, label: MessageKey, enabled: boolean, run: () => void)}
-    <button class="btn tool" title={t(label)} disabled={!enabled} onclick={run}>
+    <button class="btn tool" disabled={!enabled} onclick={run} {@attach tooltip(t(label))}>
       <Icon name={icon} /><span class="label">{t(label)}</span>
     </button>
   {/snippet}
 
   {@render tool('replay', 'replay', true, onreplay)}
   <span class="separator" aria-hidden="true"></span>
-  <button class="btn tool" title={t('share')} disabled={link === null} onclick={share} bind:this={shareButton}>
+  <button class="btn tool" disabled={link === null} onclick={share} bind:this={shareButton} {@attach tooltip(t('share'))}>
     <Icon name="share" /><span class="label">{t('share')}</span>
   </button>
   <span class="separator" aria-hidden="true"></span>
@@ -101,11 +102,11 @@
   <span class="separator" aria-hidden="true"></span>
   <button
     class="btn zoom"
-    title={t('zoom')}
     aria-label="{t('zoom')}: {formatPercent(zoom)}"
     disabled={zoomSteps.length === 0}
     bind:this={zoomButton}
     popovertarget="zoom-menu"
+    {@attach tooltip(t('zoom'))}
   >
     {formatPercent(zoom)}<Icon name="chevronDown" size={18} />
   </button>

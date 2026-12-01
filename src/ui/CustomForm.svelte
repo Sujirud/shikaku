@@ -16,7 +16,9 @@
   ];
 </script>
 
+<!-- The game checks the sizes itself (Play stays off until both fit), so the browser never shows its own messages. -->
 <form
+  novalidate
   onsubmit={(e) => {
     e.preventDefault();
     if (valid(width) && valid(height)) onplay(width, height);
@@ -33,6 +35,7 @@
         class="input"
         type="number"
         inputmode="numeric"
+        autocomplete="off"
         min="1"
         max={MAX_SIDE}
         aria-label={name}
