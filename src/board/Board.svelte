@@ -2,7 +2,7 @@
   import type { Piece, PieceAction } from '../core/game';
   import { contains, type Puzzle } from '../core/puzzle';
   import { t } from '../i18n/index.svelte';
-  import { GAP, PADDING } from './geometry';
+  import { GAP, LIP, PADDING } from './geometry';
 
   let {
     puzzle,
@@ -46,6 +46,7 @@
   style:--c="{cell}px"
   style:--cols={puzzle.width}
   style:--gap={GAP}
+  style:--lip-ratio={LIP}
   style:--pad={PADDING}
 >
   {#each covered as isCovered, i (i)}
@@ -90,16 +91,22 @@
 </div>
 
 <style>
+  /* Every length is a share of the cell size --c, so the board keeps its look at any size. Rows are
+     spaced by the gap plus the lip under each cell, so the space that shows is the same both ways. */
   .board {
-    --pitch: calc(var(--c) * (1 + var(--gap)));
+    --lip: calc(var(--c) * var(--lip-ratio));
+    --pitch-x: calc(var(--c) * (1 + var(--gap)));
+    --pitch-y: calc(var(--c) * (1 + var(--gap)) + var(--lip));
     --radius: calc(var(--c) * 0.18);
-    --lip: max(3px, calc(var(--c) * 0.05));
+    --piece-radius: calc(var(--c) * 0.2);
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--cols), var(--c));
     grid-auto-rows: var(--c);
-    gap: calc(var(--c) * var(--gap));
+    column-gap: calc(var(--c) * var(--gap));
+    row-gap: calc(var(--c) * var(--gap) + var(--lip));
     padding: calc(var(--c) * var(--pad));
+    padding-bottom: calc(var(--c) * var(--pad) + var(--lip));
     border-radius: calc(var(--c) * 0.3);
     background: var(--panel);
   }
@@ -120,15 +127,15 @@
   .clue,
   .tag {
     position: absolute;
-    left: calc(var(--c) * var(--pad) + var(--x) * var(--pitch));
-    top: calc(var(--c) * var(--pad) + var(--y) * var(--pitch));
-    width: calc(var(--w) * var(--pitch) - var(--c) * var(--gap));
-    height: calc(var(--h) * var(--pitch) - var(--c) * var(--gap));
+    left: calc(var(--c) * var(--pad) + var(--x) * var(--pitch-x));
+    top: calc(var(--c) * var(--pad) + var(--y) * var(--pitch-y));
+    width: calc(var(--w) * var(--pitch-x) - var(--c) * var(--gap));
+    height: calc(var(--h) * var(--pitch-y) - var(--c) * var(--gap) - var(--lip));
   }
 
   /* One solid block across its cells, with a lip like the cells' in a darker shade of its colour. */
   .piece {
-    border-radius: calc(var(--radius) + 2px);
+    border-radius: var(--piece-radius);
     background: var(--color);
     box-shadow: 0 var(--lip) 0 color-mix(in srgb, var(--color) 82%, black);
   }
@@ -136,13 +143,16 @@
     opacity: 0.45;
   }
 
-  /* A thick outline just outside the rectangle, over a see-through fill. */
+  /* A thick outline just outside the rectangle, over a see-through fill. It keeps a minimum
+     thickness so it still shows on the smallest cells. */
   .aim {
-    margin: -6px;
-    width: calc(var(--w) * var(--pitch) - var(--c) * var(--gap) + 12px);
-    height: calc(var(--h) * var(--pitch) - var(--c) * var(--gap) + 12px);
-    border: 5px solid var(--color);
-    border-radius: calc(var(--radius) + 8px);
+    --border: max(1.5px, calc(var(--c) * 0.05));
+    --out: calc(var(--border) + var(--c) * 0.01);
+    margin: calc(-1 * var(--out));
+    width: calc(var(--w) * var(--pitch-x) - var(--c) * var(--gap) + 2 * var(--out));
+    height: calc(var(--h) * var(--pitch-y) - var(--c) * var(--gap) - var(--lip) + 2 * var(--out));
+    border: var(--border) solid var(--color);
+    border-radius: calc(var(--piece-radius) + var(--out));
     background: color-mix(in srgb, var(--color) 45%, transparent) padding-box;
   }
 

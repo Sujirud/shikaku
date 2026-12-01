@@ -1,16 +1,22 @@
-// Board proportions, all relative to the cell size.
-export const GAP = 0.09; // space between cells
+// Board proportions, all relative to the cell size, so the board looks the same at every size and zoom.
+export const GAP = 0.09; // space between columns
+export const LIP = 0.05; // darker "pressable" edge under each cell and piece
 export const PADDING = 0.32; // panel padding around the cells
 
-/** Board width or height in units of one cell: n cells, n-1 gaps and padding on both sides. */
-function boardSpan(cells: number): number {
-  return cells * (1 + GAP) - GAP + 2 * PADDING;
-}
+// A row is spaced by the gap plus its lip, so the space that shows between rows matches the space
+// between columns. The bottom padding also holds the last row's lip.
+const PITCH_X = 1 + GAP;
+const PITCH_Y = 1 + GAP + LIP;
+
+/** Board width in cells: n cells, n-1 gaps and the padding on both sides. */
+const spanX = (cols: number) => cols * PITCH_X - GAP + 2 * PADDING;
+/** Board height in cells: n cells with their lips, n-1 gaps and the padding on both sides. */
+const spanY = (rows: number) => rows * PITCH_Y - GAP + 2 * PADDING;
 
 /** Largest cell size that fits the whole board inside the area with a margin on every side ("100%" zoom). */
 export function fitCellSize(cols: number, rows: number, areaWidth: number, areaHeight: number, margin = 16): number {
-  const w = Math.max(0, areaWidth - 2 * margin) / boardSpan(cols);
-  const h = Math.max(0, areaHeight - 2 * margin) / boardSpan(rows);
+  const w = Math.max(0, areaWidth - 2 * margin) / spanX(cols);
+  const h = Math.max(0, areaHeight - 2 * margin) / spanY(rows);
   return Math.min(w, h);
 }
 
@@ -21,9 +27,15 @@ export function fitCellSize(cols: number, rows: number, areaWidth: number, areaH
  * the board ends at its edge.
  */
 export function cellAt(x: number, y: number, width: number, height: number, cols: number, rows: number): { x: number; y: number } {
-  const index = (offset: number, size: number, count: number) => {
-    const units = (offset / size) * boardSpan(count) - PADDING;
-    return Math.min(count - 1, Math.max(0, Math.floor(units / (1 + GAP))));
+  const index = (offset: number, size: number, count: number, span: number, pitch: number) => {
+    const units = (offset / size) * span - PADDING;
+    return Math.min(count - 1, Math.max(0, Math.floor(units / pitch)));
   };
-  return { x: index(x, width, cols), y: index(y, height, rows) };
+  return { x: index(x, width, cols, spanX(cols), PITCH_X), y: index(y, height, rows, spanY(rows), PITCH_Y) };
+}
+
+/** The middle of a cell, relative to the board's box of the given rendered width. */
+export function cellCentre(x: number, y: number, width: number, cols: number): { x: number; y: number } {
+  const cell = width / spanX(cols);
+  return { x: (PADDING + x * PITCH_X + 0.5) * cell, y: (PADDING + y * PITCH_Y + 0.5) * cell };
 }

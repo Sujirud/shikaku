@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { GAP, PADDING } from '../../src/board/geometry';
+import { cellCentre } from '../../src/board/geometry';
 import { puzzleFor } from '../../src/core/identity';
 import { appUrl, watch } from './app';
 
@@ -18,10 +18,10 @@ test('solves an Easy puzzle with the mouse', async ({ page }) => {
   await page.goto(appUrl);
 
   const box = (await page.getByRole('group', { name: /Puzzle board/ }).boundingBox())!;
-  const span = puzzle.width * (1 + GAP) - GAP + 2 * PADDING;
-  const cell = box.width / span;
-  const centre = (x: number, y: number) =>
-    [box.x + (PADDING + x * (1 + GAP) + 0.5) * cell, box.y + (PADDING + y * (1 + GAP) + 0.5) * cell] as const;
+  const centre = (x: number, y: number) => {
+    const c = cellCentre(x, y, box.width, puzzle.width);
+    return [box.x + c.x, box.y + c.y] as const;
+  };
 
   let chromeTrackpadOrder = true;
   for (const r of solution) {
