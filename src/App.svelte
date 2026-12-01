@@ -119,7 +119,7 @@
       playSound(feedback.cue);
       if (settings.haptics) vibrate(feedback.cue);
       // Pieces brought back by undo or redo do not land again.
-      landing = feedback.placed && { piece: feedback.placed, motion: feedback.cue === 'wrong' ? 'shake' : 'hop' };
+      landing = feedback.placed && { piece: feedback.placed, motion: feedback.cue === 'wrong' ? 'shake' : 'pop' };
     }
     if (solved) resultOpen = true;
   }

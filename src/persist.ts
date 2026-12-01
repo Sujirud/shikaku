@@ -32,7 +32,7 @@ const defaultSettings: Settings = {
   theme: 'system',
   motion: 'system',
   twoClick: false,
-  highlightErrors: false,
+  highlightErrors: true,
   showTimer: true,
   sound: true,
   haptics: false,

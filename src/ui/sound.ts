@@ -11,10 +11,11 @@ const sounds: Record<Cue, Tone[]> = {
   // Short glides, down to go back and up to go forward.
   undo: [{ wave: 'sine', from: 520, to: 390, length: 0.08, volume: 0.16 }],
   redo: [{ wave: 'sine', from: 390, to: 520, length: 0.08, volume: 0.16 }],
-  // A bright rising pair of high notes.
+  // A bright rising pair of high notes. Ears are most sensitive up there, so they play softer to
+  // sound as loud as the rest.
   correct: [
-    { wave: 'sine', from: 880, length: 0.09, volume: 0.18 },
-    { wave: 'sine', from: 1320, start: 0.06, length: 0.16, volume: 0.18 },
+    { wave: 'sine', from: 880, length: 0.09, volume: 0.12 },
+    { wave: 'sine', from: 1320, start: 0.06, length: 0.16, volume: 0.12 },
   ],
   // A low, dull thud.
   wrong: [
@@ -22,8 +23,11 @@ const sounds: Record<Cue, Tone[]> = {
     { wave: 'sine', from: 98, length: 0.2, volume: 0.2 },
   ],
   // A rising major arpeggio that rings out on its top note.
-  win: [523, 659, 784, 1047].map((from, i) => ({ wave: 'triangle', from, start: i * 0.09, length: i === 3 ? 0.5 : 0.22, volume: 0.16 })),
+  win: [523, 659, 784, 1047].map((from, i) => ({ wave: 'triangle', from, start: i * 0.09, length: i === 3 ? 0.5 : 0.22, volume: 0.14 })),
 };
+
+/** Scales every volume above: the cues are a quiet backdrop to play, not the point of it. */
+const LEVEL = 0.75;
 
 let enabled = false;
 let context: AudioContext | null = null;
@@ -76,7 +80,7 @@ function play(audio: AudioContext, at: number, { wave, from, to, start = 0, leng
   // A quick rise and a smooth fade, so no tone starts or stops with a click.
   const gain = new GainNode(audio, { gain: 0 });
   gain.gain.setValueAtTime(0, begin);
-  gain.gain.linearRampToValueAtTime(volume, begin + 0.008);
+  gain.gain.linearRampToValueAtTime(volume * LEVEL, begin + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, end);
   oscillator.connect(gain).connect(audio.destination);
   oscillator.start(begin);

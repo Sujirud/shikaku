@@ -1,8 +1,8 @@
 <script lang="ts" module>
   import type { Rect } from '../core/puzzle';
 
-  /** The piece just placed and how it moves to show it landed: a hop, or a shake when it is wrong. */
-  export type Landing = { piece: Rect; motion: 'hop' | 'shake' };
+  /** The piece just placed and how it moves to show it landed: a pop, or a shake when it is wrong. */
+  export type Landing = { piece: Rect; motion: 'pop' | 'shake' };
 </script>
 
 <script lang="ts">
@@ -59,24 +59,36 @@
   });
   const statuses = $derived(highlightErrors ? pieces.map((p) => pieceStatus(puzzle.clues, p)) : null);
 
-  /** Moves an element of the piece that just landed, the piece itself or one of its clues, as `landing` says. */
-  function landed(within: (placed: Rect) => boolean): Attachment<HTMLElement> {
+  /**
+   * Moves an element of the piece that just landed, the piece itself or one of its clues, as
+   * `landing` says. `at` is the element's top-left cell, so a clue scales about the piece's centre
+   * and moves with it instead of growing in place.
+   */
+  function landed(at: Cell, within: (placed: Rect) => boolean): Attachment<HTMLElement> {
     return (element) => {
       if (!landing || !within(landing.piece)) return;
-      const { motion } = landing;
+      const { piece, motion } = landing;
       // Only a new landing plays: zooming afterwards must not play it again.
       const size = untrack(() => cell);
       if (reducedMotion()) {
         element.animate([{ opacity: 0 }, { opacity: getComputedStyle(element).opacity }], { duration: 150, easing: 'ease-out' });
-      } else if (motion === 'hop') {
-        // Up and down, then a smaller second bounce, each rise slowing and each fall speeding up.
-        const heights = [0, 0.16, 0, 0.04, 0];
-        const keyframes = heights.map((h, i) => ({
-          transform: `translateY(${-h * size}px)`,
-          offset: [0, 0.32, 0.64, 0.82, 1][i],
-          easing: i % 2 === 0 ? 'ease-out' : 'ease-in',
-        }));
-        element.animate(keyframes, { duration: 340 });
+      } else if (motion === 'pop') {
+        // From a little small to a little past full size, then back: by about the same distance in
+        // cells whatever the piece's size, so big pieces do not balloon.
+        const longest = Math.max(piece.w, piece.h);
+        const pitchX = size * (1 + GAP);
+        const pitchY = size * (1 + GAP + LIP);
+        const centreX = (piece.x - at.x) * pitchX + (piece.w * pitchX - size * GAP) / 2;
+        const centreY = (piece.y - at.y) * pitchY + (piece.h * pitchY - size * (GAP + LIP)) / 2;
+        const transformOrigin = `${centreX}px ${centreY}px`;
+        element.animate(
+          [
+            { transform: `scale(${1 - 0.2 / longest})`, transformOrigin, easing: 'ease-out' },
+            { transform: `scale(${1 + 0.1 / longest})`, transformOrigin, offset: 0.55, easing: 'ease-in-out' },
+            { transform: 'scale(1)', transformOrigin },
+          ],
+          { duration: 300 },
+        );
       } else {
         const shifts = [0, -0.08, 0.08, -0.06, 0.06, -0.03, 0];
         element.animate(
@@ -120,7 +132,7 @@
       style:--w={p.w}
       style:--h={p.h}
       style:--color="var(--piece-{p.color})"
-      {@attach landed((placed) => sameRect(placed, p))}
+      {@attach landed(p, (placed) => sameRect(placed, p))}
     ></div>
   {/each}
 
@@ -144,7 +156,7 @@
       style:--y={c.y}
       style:--w="1"
       style:--h="1"
-      {@attach landed((placed) => contains(placed, c.x, c.y))}
+      {@attach landed(c, (placed) => contains(placed, c.x, c.y))}
     >
       {wrongSize ? t('wrongSize', { area: pieces[owner].w * pieces[owner].h, clue: c.n }) : c.n}
     </div>

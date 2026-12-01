@@ -8,7 +8,7 @@ describe('parseSettings', () => {
       theme: 'dark',
       motion: 'system',
       twoClick: true,
-      highlightErrors: false,
+      highlightErrors: true,
       showTimer: true,
       sound: false,
       haptics: false,
