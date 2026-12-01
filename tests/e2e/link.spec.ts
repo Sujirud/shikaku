@@ -8,6 +8,8 @@ test('opens the puzzle a link names and keeps the address bar on the puzzle bein
   await expect(board).toHaveAccessibleName('Puzzle board, 7 by 5');
 
   await page.getByRole('button', { name: 'New Puzzle', exact: true }).click();
+  // The address changes in a task after the click; reading it earlier gets the old one.
+  await expect(page).not.toHaveURL(/[?&]s=abc(&|$)/);
   const query = new URL(page.url()).searchParams;
   expect([query.get('w'), query.get('h'), query.get('v')]).toEqual(['7', '5', '1']);
   expect(query.get('s')).not.toBe('abc');
