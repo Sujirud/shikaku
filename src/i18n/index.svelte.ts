@@ -1,3 +1,4 @@
+import { formatClock } from './format';
 import en from './en';
 
 export type MessageKey = keyof typeof en;
@@ -35,6 +36,11 @@ export function setLanguage(language: Language) {
   current.language = language;
   document.documentElement.lang = language.code;
   document.documentElement.style.setProperty('--line-height', String(language.lineHeight));
+}
+
+/** Play time in the current language; reactive inside components. */
+export function formatTime(ms: number): string {
+  return formatClock(ms, current.language.code);
 }
 
 /** Translated text for the current language; reactive inside components. */
