@@ -2,7 +2,7 @@ import type { Piece } from './game';
 import { overlaps, type Rect } from './puzzle';
 
 /** Number of colours in the piece palette (`--piece-0` … `--piece-7`); a piece's `color` is an index into it. */
-const PIECE_COLORS = 8;
+export const PIECE_COLORS = 8;
 
 const touches = (a: Rect, b: Rect) =>
   ((a.x + a.w === b.x || b.x + b.w === a.x) && a.y < b.y + b.h && b.y < a.y + a.h) ||

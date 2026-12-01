@@ -1,6 +1,8 @@
 // Values kept between visits. Every one goes through storedValue, which survives broken, newer or
 // missing data.
+import { type DifficultyId, difficulties } from './core/difficulty';
 import { MAX_SIDE } from './core/identity';
+import { readGame, type SavedGame, storeGame } from './core/savedGame';
 import { storedValue } from './core/storage';
 import { languages } from './i18n/index.svelte';
 
@@ -70,6 +72,8 @@ export const settings = storedValue<Settings>({
 type Flags = {
   /** The size last played as a custom board, offered again in the Custom popover. */
   customSize: { width: number; height: number } | null;
+  /** The difficulty last played, for a random puzzle when there is no game to go back to. */
+  difficulty: DifficultyId;
 };
 
 const isSide = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_SIDE;
@@ -78,10 +82,29 @@ export const flags = storedValue<Flags>({
   key: 'shikaku.flags',
   version: 1,
   migrations: [],
+  // Like settings, each field falls back to its default on its own.
   parse(data) {
-    const size = (data as Partial<Flags> | null)?.customSize;
-    if (size === null || size === undefined) return { customSize: null };
-    return isSide(size.width) && isSide(size.height) ? { customSize: { width: size.width, height: size.height } } : null;
+    if (typeof data !== 'object' || data === null) return null;
+    const { customSize: size, difficulty } = data as Record<string, unknown>;
+    const sized = (v: unknown): v is { width: unknown; height: unknown } => typeof v === 'object' && v !== null;
+    return {
+      customSize: sized(size) && isSide(size.width) && isSide(size.height) ? { width: size.width, height: size.height } : null,
+      difficulty: difficulties.some((d) => d.id === difficulty) ? (difficulty as DifficultyId) : 'easy',
+    };
   },
-  initial: () => ({ customSize: null }),
+  initial: () => ({ customSize: null, difficulty: 'easy' }),
 });
+
+// Read through `readGame`, which drops a game that is broken or from another generator.
+const storedGame = storedValue<unknown>({
+  key: 'shikaku.game',
+  version: 1,
+  migrations: [],
+  parse: (data) => data,
+  initial: () => null,
+});
+
+export const savedGame = {
+  read: (): SavedGame | null => readGame(storedGame.read()),
+  write: (game: SavedGame) => storedGame.write(storeGame(game)),
+};

@@ -17,14 +17,22 @@
   import { feedbackFor } from './core/feedback';
   import type { GameAction } from './core/game';
   import { GENERATOR_VERSION } from './core/generator';
-  import { type Identity, randomSeed, withSeed } from './core/identity';
+  import { type Identity, identityKey, randomSeed, withSeed } from './core/identity';
   import { formatTime, t } from './i18n/index.svelte';
   import { canShare, linkedPuzzle, shareLink, showInAddressBar } from './link';
-  import { flags, type Settings, settings as storedSettings } from './persist';
+  import { flags, savedGame, type Settings, settings as storedSettings } from './persist';
   import { Session } from './session.svelte';
 
+  /** How often the time played is saved while the clock runs; every other change is saved at once. */
+  const SAVE_EVERY = 5000;
+
   const link = linkedPuzzle();
-  const session = new Session(link?.identity ?? { kind: 'std', difficulty: 'easy', seed: randomSeed() });
+  const saved = savedGame.read();
+  // The saved game comes back where it was left. A link to another puzzle then changes puzzle like
+  // any other way (at the end of this script), so it asks first when progress would be lost.
+  const session = saved
+    ? new Session(saved.identity, saved)
+    : new Session(link?.identity ?? { kind: 'std', difficulty: flags.read().difficulty, seed: randomSeed() });
   const viewport = new Viewport(() => session.generated?.puzzle ?? null);
   let hidden = $state(document.visibilityState === 'hidden');
   let resultOpen = $state(false);
@@ -48,23 +56,47 @@
     if (!running) return untrack(() => session.pause());
     untrack(() => session.tick(performance.now()));
     const timer = setInterval(() => session.tick(performance.now()), 250);
+    const saving = setInterval(save, SAVE_EVERY);
+    // Stopping covers the page being hidden, which may be the last chance to save.
     return () => {
       clearInterval(timer);
+      clearInterval(saving);
       session.pause();
+      save();
     };
   });
 
-  $effect(() => showInAddressBar(session.identity));
+  // Every change of puzzle or pieces is saved at once.
+  $effect(() => {
+    void session.identity;
+    void session.game;
+    untrack(save);
+  });
 
-  // The Custom popover offers the size last played, however the board was opened.
+  // While the player decides whether to leave for a link, the address bar keeps that link; staying
+  // puts the puzzle being played back.
+  $effect(() => {
+    if (!leaving) showInAddressBar(session.identity);
+  });
+
+  // The Custom popover offers the size last played, and a fresh visit with no game to go back to
+  // takes the difficulty last played, however the board was opened.
   $effect(() => {
     const { identity } = session;
-    if (identity.kind !== 'custom') return;
-    customSize = { width: identity.width, height: identity.height };
-    untrack(() => flags.write({ ...flags.read(), customSize }));
+    if (identity.kind === 'custom') {
+      customSize = { width: identity.width, height: identity.height };
+      untrack(() => flags.write({ ...flags.read(), customSize }));
+    } else {
+      const { difficulty } = identity;
+      untrack(() => flags.write({ ...flags.read(), difficulty }));
+    }
   });
 
   if (link && link.version !== GENERATOR_VERSION) notify(t('otherVersion'));
+
+  function save() {
+    savedGame.write({ identity: session.identity, game: session.game, elapsed: session.clock.elapsed });
+  }
 
   function notify(message: string) {
     clearTimeout(toastTimer);
@@ -125,8 +157,11 @@
     if (copied) notify(t('linkCopied'));
     return copied;
   }
+
+  if (saved && link && identityKey(link.identity) !== identityKey(saved.identity)) open(link.identity);
 </script>
 
+<svelte:window onpagehide={save} />
 <svelte:document onvisibilitychange={() => (hidden = document.visibilityState === 'hidden')} />
 
 <div class="app">

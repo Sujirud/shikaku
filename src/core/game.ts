@@ -5,7 +5,7 @@ import { isSolved } from './rules';
 export type Piece = Rect & { color: number };
 
 /** One undoable action, stored as its difference so long histories stay small when saved. */
-type Change = { removed: Piece[]; added: Piece[] };
+export type Change = { removed: Piece[]; added: Piece[] };
 
 export type Game = {
   pieces: Piece[];
