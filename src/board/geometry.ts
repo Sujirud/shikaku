@@ -8,15 +8,18 @@ export const PADDING = 0.32; // panel padding around the cells
 const PITCH_X = 1 + GAP;
 const PITCH_Y = 1 + GAP + LIP;
 
+/** Space kept between a fitted board and the edges of its area. */
+export const FIT_MARGIN = 16;
+
 /** Board width in cells: n cells, n-1 gaps and the padding on both sides. */
-const spanX = (cols: number) => cols * PITCH_X - GAP + 2 * PADDING;
+export const spanX = (cols: number) => cols * PITCH_X - GAP + 2 * PADDING;
 /** Board height in cells: n cells with their lips, n-1 gaps and the padding on both sides. */
-const spanY = (rows: number) => rows * PITCH_Y - GAP + 2 * PADDING;
+export const spanY = (rows: number) => rows * PITCH_Y - GAP + 2 * PADDING;
 
 /** Largest cell size that fits the whole board inside the area with a margin on every side ("100%" zoom). */
-export function fitCellSize(cols: number, rows: number, areaWidth: number, areaHeight: number, margin = 16): number {
-  const w = Math.max(0, areaWidth - 2 * margin) / spanX(cols);
-  const h = Math.max(0, areaHeight - 2 * margin) / spanY(rows);
+export function fitCellSize(cols: number, rows: number, areaWidth: number, areaHeight: number): number {
+  const w = Math.max(0, areaWidth - 2 * FIT_MARGIN) / spanX(cols);
+  const h = Math.max(0, areaHeight - 2 * FIT_MARGIN) / spanY(rows);
   return Math.min(w, h);
 }
 

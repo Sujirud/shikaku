@@ -9,6 +9,7 @@ Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 - Choose Easy (5×5), Medium (8×8), Hard (12×12), Expert (16×16) or a custom size up to 36×36.
 - Drag across the cells to draw a rectangle. A tap on an empty cell draws a 1×1 piece; a tap or a right-click on a piece removes it. Drawing over pieces replaces them.
 - Every puzzle has exactly one solution. Undo, Redo, Clear and Replay are in the bottom bar.
+- Each puzzle opens with the whole board in view (100%). Zoom with Ctrl/⌘ + scroll, a trackpad pinch or the zoom menu in the bottom bar; move the board by scrolling, or by dragging the empty space around it, with the middle mouse button, or with Space held. While you draw near the edge of the screen, the board moves to bring in the part that is out of view.
 - The address bar always names the puzzle being played, and Share copies a link that opens the same puzzle for anyone. The ^ next to New Puzzle shows the puzzle's seed and plays any seed you type.
 
 To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file. Mobile browsers handle saved pages poorly, so on a phone play on the website.

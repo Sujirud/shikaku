@@ -4,11 +4,12 @@
   import Popover from './Popover.svelte';
   import SeedForm from './SeedForm.svelte';
   import type { IconName } from './icons';
-  import { t } from '../i18n/index.svelte';
+  import { formatPercent, t } from '../i18n/index.svelte';
   import type { MessageKey } from '../i18n/index.svelte';
 
   let {
     zoom,
+    zoomSteps,
     seed,
     link,
     canUndo,
@@ -21,8 +22,12 @@
     onundo,
     onredo,
     onclear,
+    onzoom,
   }: {
+    /** 1 is the fitted size. */
     zoom: number;
+    /** The zoom menu's choices; none while there is no board. */
+    zoomSteps: number[];
     /** The seed being played; null for a daily puzzle. */
     seed: string | null;
     /** The link Share copies; null when there is no address to share from. */
@@ -38,12 +43,15 @@
     onundo: () => void;
     onredo: () => void;
     onclear: () => void;
+    onzoom: (zoom: number) => void;
   } = $props();
 
   let moreButton = $state<HTMLButtonElement>();
   let shareButton = $state<HTMLButtonElement>();
   let seedPopover = $state<Popover>();
   let linkPopover = $state<Popover>();
+  let zoomButton = $state<HTMLButtonElement>();
+  let zoomMenu = $state<Popover>();
 
   async function share() {
     if (!(await onshare())) linkPopover?.show();
@@ -91,7 +99,33 @@
   {/if}
 
   <span class="separator" aria-hidden="true"></span>
-  <button class="btn zoom" title={t('zoom')} aria-label="{t('zoom')} {zoom}%">{zoom}%<Icon name="chevronDown" size={18} /></button>
+  <button
+    class="btn zoom"
+    title={t('zoom')}
+    aria-label="{t('zoom')}: {formatPercent(zoom)}"
+    disabled={zoomSteps.length === 0}
+    bind:this={zoomButton}
+    popovertarget="zoom-menu"
+  >
+    {formatPercent(zoom)}<Icon name="chevronDown" size={18} />
+  </button>
+  <Popover id="zoom-menu" label={t('zoom')} anchor={() => zoomButton} above bind:this={zoomMenu}>
+    {#each zoomSteps as step (step)}
+      <!-- The zoom can sit between steps after a pinch; the step it rounds to counts as chosen. -->
+      {@const chosen = Math.round(zoom * 100) === step * 100}
+      <button
+        class="menu-item step"
+        class:selected={chosen}
+        aria-pressed={chosen}
+        onclick={() => {
+          zoomMenu?.hide();
+          onzoom(step);
+        }}
+      >
+        {formatPercent(step)}
+      </button>
+    {/each}
+  </Popover>
 </footer>
 
 <style>
@@ -134,6 +168,11 @@
 
   .zoom {
     padding: 0 10px 0 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .step {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 
   @media (max-width: 799px) {

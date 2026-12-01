@@ -179,6 +179,27 @@ button {
   padding: 0;
 }
 
+/* A choice in a popover menu, such as the difficulty or the zoom. */
+.menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.menu-item:hover {
+  background: var(--btn);
+}
+.menu-item.selected {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;

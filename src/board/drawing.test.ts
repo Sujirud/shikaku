@@ -4,7 +4,7 @@ import type { Piece } from '../core/game';
 
 const cell = (x: number, y: number): Cell => ({ x, y });
 const down = (x: number, y: number, extra: Partial<Extract<PointerInput, { type: 'down' }>> = {}): PointerInput => ({
-  type: 'down', pointerId: 1, cell: cell(x, y), onBoard: true, button: 0, isPrimary: true, ...extra,
+  type: 'down', pointerId: 1, cell: cell(x, y), edits: true, button: 0, isPrimary: true, ...extra,
 });
 const move = (x: number, y: number, pointerId = 1, pressed = true): PointerInput => ({ type: 'move', pointerId, cell: cell(x, y), pressed });
 const up = (x: number, y: number, pointerId = 1): PointerInput => ({ type: 'up', pointerId, cell: cell(x, y) });
@@ -48,8 +48,8 @@ describe('drawing on the board', () => {
     expect(run([down(3, 2, { button: 2 }), up(3, 2)], [piece])).toEqual({ aim: null, done: ['erase 3,2'] });
   });
 
-  it('ignores presses off the board and other buttons', () => {
-    expect(run([down(0, 0, { onBoard: false }), up(0, 0)]).done).toEqual([]);
+  it('ignores presses that cannot change the board and other buttons', () => {
+    expect(run([down(0, 0, { edits: false }), up(0, 0)]).done).toEqual([]);
     expect(run([down(0, 0, { button: 1 }), up(0, 0)]).done).toEqual([]);
   });
 

@@ -18,7 +18,8 @@ export type Aim = {
 
 /** A pointer event reduced to what drawing needs; `cell` is clamped to the board. */
 export type PointerInput =
-  | { type: 'down'; pointerId: number; cell: Cell; onBoard: boolean; button: number; isPrimary: boolean }
+  /** `edits` is false for a press that cannot change the board: off it, on a solved board, or moving it. */
+  | { type: 'down'; pointerId: number; cell: Cell; edits: boolean; button: number; isPrimary: boolean }
   /** `pressed` is false once the button is up. */
   | { type: 'move'; pointerId: number; cell: Cell; pressed: boolean }
   | { type: 'up'; pointerId: number; cell: Cell }
@@ -52,7 +53,7 @@ export function step(aim: Aim | null, input: PointerInput): Step {
       // The same pointer pressing again while drawing was released where the page could not hear
       // it (outside an embedded browser view, for example): that press ends where it was last seen.
       const missed: Step = { aim: null, released: aim, erase: null };
-      if (!input.onBoard) return missed;
+      if (!input.edits) return missed;
       if (input.button === 2) return { ...missed, erase: input.cell };
       if (input.button !== 0 || !input.isPrimary) return missed;
       return { ...missed, aim: { pointerId: input.pointerId, start: input.cell, end: input.cell, dragged: false, lifted: false } };

@@ -79,12 +79,12 @@
 
   <Popover id="difficulty-menu" label={t('difficulty')} anchor={() => menuButton} bind:this={menu}>
     {#each difficulties as d (d.id)}
-      <button class="item" class:selected={d.id === difficulty} aria-pressed={d.id === difficulty} onclick={() => choose(d.id)}>
+      <button class="menu-item" class:selected={d.id === difficulty} aria-pressed={d.id === difficulty} onclick={() => choose(d.id)}>
         {t(d.id)}
       </button>
     {/each}
     <button
-      class="item"
+      class="menu-item"
       class:selected={identity.kind === 'custom'}
       onclick={() => {
         menu?.hide();
@@ -199,26 +199,6 @@
   .menu {
     display: none;
     padding: 0 8px 0 12px;
-  }
-
-  .item {
-    display: block;
-    width: 100%;
-    padding: 8px 12px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    text-align: left;
-    font-weight: 700;
-    font-size: 16px;
-    cursor: pointer;
-  }
-  .item:hover {
-    background: var(--btn);
-  }
-  .item.selected {
-    background: var(--accent);
-    color: var(--accent-ink);
   }
 
   @media (max-width: 1023px) {

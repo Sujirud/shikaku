@@ -5,6 +5,7 @@
   import SolvedDialog from './ui/SolvedDialog.svelte';
   import Toast from './ui/Toast.svelte';
   import Stage from './board/Stage.svelte';
+  import { Viewport } from './board/viewport.svelte';
   import { copyText } from './ui/clipboard';
   import type { DifficultyId } from './core/difficulty';
   import type { GameAction } from './core/game';
@@ -17,6 +18,7 @@
 
   const link = linkedPuzzle();
   const session = new Session(link?.identity ?? { kind: 'std', difficulty: 'easy', seed: randomSeed() });
+  const viewport = new Viewport(() => session.generated?.puzzle ?? null);
   let hidden = $state(document.visibilityState === 'hidden');
   let resultOpen = $state(false);
   let customSize = $state(flags.read().customSize ?? { width: 10, height: 10 });
@@ -97,7 +99,7 @@
     oncustom={(width, height) => open({ kind: 'custom', width, height, seed: randomSeed() })}
     onresult={() => (resultOpen = true)}
   />
-  <Stage puzzle={session.generated?.puzzle ?? null} pieces={game.pieces} locked={game.solved} {onaction}>
+  <Stage {viewport} puzzle={session.generated?.puzzle ?? null} pieces={game.pieces} locked={game.solved} {onaction}>
     {#if session.generating}
       <p class="message">{t('generating')}</p>
     {:else}
@@ -108,7 +110,8 @@
     {/if}
   </Stage>
   <BottomBar
-    zoom={100}
+    zoom={viewport.zoom}
+    zoomSteps={viewport.steps}
     seed={session.identity.kind === 'daily' ? null : session.identity.seed}
     link={sharedLink}
     canUndo={!game.solved && game.undo.length > 0}
@@ -121,6 +124,7 @@
     onundo={() => onaction({ type: 'undo' })}
     onredo={() => onaction({ type: 'redo' })}
     onclear={() => onaction({ type: 'clear' })}
+    onzoom={(zoom) => viewport.zoomTo(zoom)}
   />
 </div>
 

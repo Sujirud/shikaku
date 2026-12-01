@@ -9,14 +9,12 @@
     pieces,
     pending,
     cell,
-    element = $bindable(),
   }: {
     puzzle: Puzzle;
     pieces: Piece[];
     /** What releasing the pointer would do, shown as a preview. */
     pending: PieceAction | null;
     cell: number;
-    element?: HTMLElement;
   } = $props();
 
   const aim = $derived(pending?.type === 'place' ? pending.piece : null);
@@ -40,7 +38,6 @@
      positioned layers on top, all measured in cells so zooming only changes --c. -->
 <div
   class="board"
-  bind:this={element}
   role="group"
   aria-label={t('board', { width: puzzle.width, height: puzzle.height })}
   style:--c="{cell}px"
