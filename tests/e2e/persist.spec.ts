@@ -2,19 +2,11 @@ import { expect, type Page, test } from '@playwright/test';
 import { cellCentre } from '../../src/board/geometry';
 import { puzzleFor } from '../../src/core/identity';
 import type { Rect } from '../../src/core/puzzle';
-import { appUrl, watch } from './app';
+import { appUrl, watch, zeroSeeds } from './app';
 
-// Random seeds come from crypto.getRandomValues; all zeros makes the first puzzle `std|easy|aaaaaa`.
 const { puzzle, solution } = puzzleFor({ kind: 'std', difficulty: 'easy', seed: 'aaaaaa' })!;
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    crypto.getRandomValues = <T extends ArrayBufferView | null>(array: T) => {
-      if (array) new Uint8Array(array.buffer).fill(0);
-      return array;
-    };
-  });
-});
+test.beforeEach(({ page }) => zeroSeeds(page));
 
 async function draw(page: Page, r: Rect) {
   const box = (await page.getByRole('application', { name: /Puzzle board/ }).boundingBox())!;

@@ -1,17 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { cellCentre } from '../../src/board/geometry';
 import { puzzleFor } from '../../src/core/identity';
-import { appUrl, watch } from './app';
+import { appUrl, watch, zeroSeeds } from './app';
 
-// Random seeds come from crypto.getRandomValues; all zeros makes the first puzzle `std|easy|aaaaaa`.
 const { puzzle, solution } = puzzleFor({ kind: 'std', difficulty: 'easy', seed: 'aaaaaa' })!;
 
 test('solves an Easy puzzle with the mouse', async ({ page }) => {
+  await zeroSeeds(page);
   await page.addInitScript(() => {
-    crypto.getRandomValues = <T extends ArrayBufferView | null>(array: T) => {
-      if (array) new Uint8Array(array.buffer).fill(0);
-      return array;
-    };
     addEventListener('pointerdown', (e) => ((window as unknown as { lastPointer: number }).lastPointer = e.pointerId), true);
   });
   const seen = watch(page);

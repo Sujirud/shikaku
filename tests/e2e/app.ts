@@ -13,3 +13,13 @@ export function watch(page: Page) {
   page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) requests.push(r.url()); });
   return { errors, requests };
 }
+
+/** Every random seed in the page comes out as `aaaaaa`, so the first puzzle is `std|easy|aaaaaa`. */
+export async function zeroSeeds(page: Page) {
+  await page.addInitScript(() => {
+    crypto.getRandomValues = <T extends ArrayBufferView | null>(array: T) => {
+      if (array) new Uint8Array(array.buffer).fill(0);
+      return array;
+    };
+  });
+}
