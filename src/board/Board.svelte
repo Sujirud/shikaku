@@ -179,14 +179,15 @@
     place-items: center;
     pointer-events: none;
   }
+  /* Sized in em of a font that follows the cell, so the label keeps its look at every board size. */
   .tag span {
-    padding: 2px 10px;
-    border: 3px solid var(--color);
-    border-radius: 12px;
+    padding: 0.06em 0.3em;
+    border: 0.09em solid var(--color);
+    border-radius: 0.35em;
     background: rgb(70 72 60 / 0.85);
     color: #fff;
     font-weight: 700;
-    font-size: max(13px, calc(var(--c) * 0.32));
+    font-size: calc(var(--c) * 0.32);
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
