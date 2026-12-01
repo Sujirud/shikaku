@@ -126,15 +126,11 @@
     height: calc(var(--h) * var(--pitch) - var(--c) * var(--gap));
   }
 
-  /* One block across its cells, with the seams between them barely showing. */
+  /* One solid block across its cells, with a lip like the cells' in a darker shade of its colour. */
   .piece {
-    --seam: rgb(43 39 69 / 0.05);
     border-radius: calc(var(--radius) + 2px);
-    background-color: var(--color);
-    background-image:
-      repeating-linear-gradient(to right, transparent 0 var(--c), var(--seam) var(--c) var(--pitch)),
-      repeating-linear-gradient(to bottom, transparent 0 var(--c), var(--seam) var(--c) var(--pitch));
-    box-shadow: 0 var(--lip) 0 rgb(0 0 0 / 0.22);
+    background: var(--color);
+    box-shadow: 0 var(--lip) 0 color-mix(in srgb, var(--color) 82%, black);
   }
   .piece.removing {
     opacity: 0.45;
