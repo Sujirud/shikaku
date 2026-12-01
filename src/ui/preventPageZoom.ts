@@ -20,7 +20,8 @@ export function preventPageZoom() {
     'touchend',
     (e) => {
       const onControl = e.target instanceof Element && e.target.closest(CONTROLS);
-      if (!onControl && e.timeStamp - lastTouchEnd < DOUBLE_TAP_MS) e.preventDefault();
+      // Chrome makes some touchends uncancelable and reports an attempt to cancel one.
+      if (e.cancelable && !onControl && e.timeStamp - lastTouchEnd < DOUBLE_TAP_MS) e.preventDefault();
       lastTouchEnd = e.timeStamp;
     },
     { passive: false },
