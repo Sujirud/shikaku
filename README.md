@@ -6,7 +6,14 @@ A Shikaku logic-puzzle game that ships as a single self-contained HTML file. Div
 
 Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 
-To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file.
+- Choose Easy (5×5), Medium (8×8), Hard (12×12), Expert (16×16) or a custom size up to 36×36.
+- Drag across the cells to draw a rectangle. A tap on an empty cell draws a 1×1 piece; a tap or a right-click on a piece removes it. Drawing over pieces replaces them.
+- Every puzzle has exactly one solution. Undo, Redo, Clear and Replay are in the bottom bar.
+- The address bar always names the puzzle being played, and Share copies a link that opens the same puzzle for anyone. The ^ next to New Puzzle shows the puzzle's seed and plays any seed you type.
+
+To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file. Mobile browsers handle saved pages poorly, so on a phone play on the website.
+
+The game keeps its data (such as the last custom size) in the browser only. The website and a copy opened from disk each keep their own, so they do not see each other's data.
 
 ## Develop
 
