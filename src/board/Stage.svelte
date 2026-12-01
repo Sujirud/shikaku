@@ -2,13 +2,13 @@
   import { on } from 'svelte/events';
   import Board from './Board.svelte';
   import SizeTag from './SizeTag.svelte';
-  import { type Aim, type Cell, KEYBOARD, keyboardAim, outcome, type PointerInput, rectBetween, step } from './drawing';
+  import { type Aim, type Cell, KEYBOARD, keyboardAim, outcome, type PointerInput, rectBetween, step, twoClickTap } from './drawing';
   import { cellAt } from './geometry';
   import { boardKey, shortcut } from './keyboard';
   import { type Spread, type View, wheelZoom } from './view';
   import type { Viewport } from './viewport.svelte';
   import { chooseColor, colorChoices } from '../core/colors';
-  import type { GameAction, Piece } from '../core/game';
+  import type { GameAction, Piece, PieceAction } from '../core/game';
   import { contains, type Puzzle } from '../core/puzzle';
   import { t } from '../i18n/index.svelte';
   import type { Snippet } from 'svelte';
@@ -18,6 +18,7 @@
     puzzle,
     pieces,
     locked,
+    twoClick,
     onaction,
     children,
   }: {
@@ -28,6 +29,8 @@
     pieces: Piece[];
     /** A solved board takes no drawing. */
     locked: boolean;
+    /** Two-click select: taps choose two corners, and dragging on the board moves it. */
+    twoClick: boolean;
     onaction: (action: GameAction) => void;
     children?: Snippet;
   } = $props();
@@ -38,13 +41,21 @@
 
   /** How far above a finger its aim's size floats, clear of the fingertip. */
   const FINGER_GAP = 48;
+  /** How far a press that may move the board travels before it is a drag rather than a tap. */
+  const SLOP = 8;
 
   let stage = $state<HTMLElement>();
   let aim = $state<Aim | null>(null);
   /** The colour the aimed piece will get. */
   let color = $state(0);
-  /** A press that moves the board, and where its pointer was last seen. */
-  let moving = $state.raw<{ pointerId: number; x: number; y: number } | null>(null);
+  /**
+   * A press that moves the board, and where its pointer was last seen. It moves the board once it
+   * has travelled past SLOP from where it started; until then it may be a tap, which with two-click
+   * select chooses `cell`, or drops the corner when it is off the board (`cell` null).
+   */
+  let moving = $state.raw<{ pointerId: number; x: number; y: number; startX: number; startY: number; dragged: boolean; cell: Cell | null } | null>(
+    null,
+  );
   /** While Space is held, a press anywhere moves the board instead of drawing. */
   let spaceHeld = $state(false);
   /** Where the aiming pointer was last seen on the screen: the aim follows the board moving under it. */
@@ -69,13 +80,27 @@
   let showCursor = $state(false);
   /** Space went down on the board and no press has moved the board since, so its release draws. */
   let spaceTap = false;
+  /** Two-click select's first corner; a new puzzle, or turning the setting off, drops it. */
+  let corner = $derived.by((): Cell | null => {
+    void puzzle;
+    void twoClick;
+    return null;
+  });
+  /** The cell under the mouse while a corner is chosen, where the rectangle reaches. Touch has no hover. */
+  let hover = $state<Cell | null>(null);
 
   // Whole pixels keep the board's edges and text sharp. Hit-testing reads this box rather than the
   // DOM, which catches up only after the board moves, while the aim must follow at once.
   const box = $derived(
     viewport.layout && { ...viewport.layout, x: Math.round(viewport.layout.x), y: Math.round(viewport.layout.y) },
   );
-  const pending = $derived(aim && outcome(aim, color, pieces));
+  // What the next release, or with two-click select the next tap, would do.
+  const pending = $derived.by((): PieceAction | null => {
+    if (aim) return outcome(aim, color, pieces);
+    return corner && { type: 'place', piece: { ...rectBetween(corner, hover ?? corner), color } };
+  });
+  /** A finger is drawing a rectangle, so its size floats above the finger rather than in the middle. */
+  const fingerTag = $derived(fingerAim && aim !== null && pending?.type === 'place');
   /** A pointer is aiming: the aim follows it as the board moves, and near an edge the board moves. */
   const aiming = $derived(aim !== null && !aim.lifted && aim.pointerId !== KEYBOARD);
   // What a screen reader hears about the cursor's cell while the board is used from the keyboard.
@@ -156,9 +181,11 @@
     const edits = onBoard && !spaceHeld && !locked;
     // The keyboard carries on from the last cell pressed.
     if (onBoard && !spaceHeld) cursor = cellUnder(p);
+    // With two-click select, a press on the board is a tap or moves the board: it never drags out a rectangle.
+    const taps = twoClick && edits && e.button === 0;
     const before = aim;
     // A second pointer drops the drawing of the first.
-    handle({ type: 'down', pointerId: e.pointerId, cell: cellUnder(p), edits, button: e.button, isPrimary: e.isPrimary });
+    handle({ type: 'down', pointerId: e.pointerId, cell: cellUnder(p), edits: edits && !taps, button: e.button, isPrimary: e.isPrimary });
     if (touches.size === 2) {
       const ids = [...touches.keys()] as [number, number];
       pinch = { ids, start: viewport.view, from: spread(ids) };
@@ -166,8 +193,9 @@
       pointer = { clientX: e.clientX, clientY: e.clientY };
       fingerAim = e.pointerType === 'touch';
       stage!.setPointerCapture(e.pointerId);
-    } else if (e.isPrimary && (e.button === 1 || (e.button === 0 && !edits))) {
-      moving = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+    } else if (e.isPrimary && (e.button === 1 || (e.button === 0 && !edits) || taps)) {
+      const [x, y] = [e.clientX, e.clientY];
+      moving = { pointerId: e.pointerId, x, y, startX: x, startY: y, dragged: false, cell: taps ? cellUnder(p) : null };
       stage!.setPointerCapture(e.pointerId);
     }
   }
@@ -178,39 +206,64 @@
       viewport.pinch(pinch.start, pinch.from, spread(pinch.ids));
     } else if (moving?.pointerId === e.pointerId) {
       // No button held: a release the page did not hear, or one Chrome reports before its pointerup.
-      if (e.buttons === 0) moving = null;
-      else {
+      if (e.buttons === 0) lift(e.pointerId, true);
+      else if (moving.dragged || Math.hypot(e.clientX - moving.startX, e.clientY - moving.startY) >= SLOP) {
+        // The first move past the slop catches the board up with the pointer.
         viewport.pan(e.clientX - moving.x, e.clientY - moving.y);
-        moving = { ...moving, x: e.clientX, y: e.clientY };
+        moving = { ...moving, x: e.clientX, y: e.clientY, dragged: true };
       }
     } else if (aim?.pointerId === e.pointerId && box) {
       pointer = { clientX: e.clientX, clientY: e.clientY };
       handle({ type: 'move', pointerId: e.pointerId, cell: cellUnder(stagePoint(e)), pressed: (e.buttons & 1) === 1 });
+    } else if (corner && e.pointerType !== 'touch' && e.buttons === 0 && box) {
+      const at = cellUnder(stagePoint(e));
+      if (hover && at.x === hover.x && at.y === hover.y) return;
+      hover = at;
+      // The colour only changes when the rule rules it out, so the outline does not flicker.
+      color = chooseColor(colorChoices(pieces, rectBetween(corner, at)), color, randomInt);
     }
   }
 
-  /** A pointer left the screen: true if it was pinching or moving the board, which ends with it. */
-  function lift(pointerId: number): boolean {
+  /** A two-click tap: on a cell it chooses the first corner or finishes the rectangle; off the board it drops the corner. */
+  function tap(cell: Cell | null) {
+    hover = null;
+    if (!cell) {
+      corner = null;
+      return;
+    }
+    color = chooseColor(colorChoices(pieces, rectBetween(corner ?? cell, cell)), corner ? color : null, randomInt);
+    const next = twoClickTap(corner, cell, color, pieces);
+    corner = next.corner;
+    if (next.action) onaction(next.action);
+  }
+
+  /**
+   * A pointer left the screen, `released` rather than taken over by the browser: true if it was
+   * pinching or moving the board, which ends with it. A release that never became a drag is a tap.
+   */
+  function lift(pointerId: number, released: boolean): boolean {
     touches.delete(pointerId);
     if (pinch?.ids.includes(pointerId)) {
       // The finger still down carries on moving the board from where it is.
       const rest = pinch.ids.find((id) => id !== pointerId)!;
       const at = touches.get(rest);
       pinch = null;
-      moving = at ? { pointerId: rest, ...at } : null;
+      moving = at ? { pointerId: rest, ...at, startX: at.x, startY: at.y, dragged: true, cell: null } : null;
       return true;
     }
     if (moving?.pointerId !== pointerId) return false;
+    const press = moving;
     moving = null;
+    if (released && !press.dragged && twoClick) tap(press.cell);
     return true;
   }
 
   function onpointerup(e: PointerEvent) {
-    if (!lift(e.pointerId) && aim && box) handle({ type: 'up', pointerId: e.pointerId, cell: cellUnder(stagePoint(e)) });
+    if (!lift(e.pointerId, true) && aim && box) handle({ type: 'up', pointerId: e.pointerId, cell: cellUnder(stagePoint(e)) });
   }
 
   function onpointercancel(e: PointerEvent) {
-    if (!lift(e.pointerId) && aim) handle({ type: 'cancel', pointerId: e.pointerId });
+    if (!lift(e.pointerId, false) && aim) handle({ type: 'cancel', pointerId: e.pointerId });
   }
 
   function onlostpointercapture(e: PointerEvent) {
@@ -229,6 +282,7 @@
     if (locked) return;
     if (!aim) {
       fingerAim = false;
+      corner = null;
       setAim(keyboardAim(cursor, cursor));
     } else if (aim.pointerId === KEYBOARD) {
       const done = aim;
@@ -335,7 +389,10 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (e.key === 'Escape' && aim) handle({ type: 'escape' });
+    if (e.key === 'Escape') {
+      if (aim) handle({ type: 'escape' });
+      corner = null;
+    }
     if (elsewhere(e.target)) return;
     if (e.key === ' ') spaceHeld = true;
     onShortcut(e);
@@ -349,7 +406,7 @@
 <main
   class="stage"
   class:grab={spaceHeld}
-  class:grabbing={moving !== null}
+  class:grabbing={moving?.dragged}
   bind:this={stage}
   bind:clientWidth={viewport.width}
   bind:clientHeight={viewport.height}
@@ -369,7 +426,7 @@
           {puzzle}
           {pieces}
           {pending}
-          sizeTag={!fingerAim}
+          sizeTag={!fingerTag}
           cursor={showCursor ? cursor : null}
           cell={viewport.drawnCell}
           {onkeydown}
@@ -381,7 +438,7 @@
           }}
         />
       </div>
-      {#if fingerAim && pending?.type === 'place'}
+      {#if fingerTag && pending?.type === 'place'}
         <div
           class="finger-tag"
           style:--c="{box.cell}px"

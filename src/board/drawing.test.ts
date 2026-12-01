@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Aim, type Cell, keyboardAim, outcome, type PointerInput, step } from './drawing';
+import { type Aim, type Cell, keyboardAim, outcome, type PointerInput, step, twoClickTap } from './drawing';
 import type { Piece } from '../core/game';
 
 const cell = (x: number, y: number): Cell => ({ x, y });
@@ -91,3 +91,19 @@ describe('drawing with the keyboard', () => {
     expect(outcome(keyboardAim(cell(3, 2), cell(3, 2)), 3, [piece])).toEqual({ type: 'remove', x: 3, y: 2 });
   });
 });
+
+describe('two-click select', () => {
+  it('chooses the first corner with the first tap, even on a piece', () => {
+    expect(twoClickTap(null, cell(3, 2), 3, [piece])).toEqual({ corner: cell(3, 2), action: null });
+  });
+
+  it('places the rectangle between the corners with a tap on another cell, over any piece there', () => {
+    expect(twoClickTap(cell(4, 3), cell(1, 1), 3, [piece])).toEqual({ corner: null, action: { type: 'place', piece: { x: 1, y: 1, w: 4, h: 3, color: 3 } } });
+  });
+
+  it('taps when the second tap is on the corner: 1×1 on an empty cell, removal on a piece', () => {
+    expect(twoClickTap(cell(0, 0), cell(0, 0), 3, [piece])).toEqual({ corner: null, action: { type: 'place', piece: { x: 0, y: 0, w: 1, h: 1, color: 3 } } });
+    expect(twoClickTap(cell(2, 2), cell(2, 2), 3, [piece])).toEqual({ corner: null, action: { type: 'remove', x: 2, y: 2 } });
+  });
+});
+

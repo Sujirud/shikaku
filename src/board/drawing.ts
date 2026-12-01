@@ -18,7 +18,7 @@ export type Aim = {
 
 /** A pointer event reduced to what drawing needs; `cell` is clamped to the board. */
 export type PointerInput =
-  /** `edits` is false for a press that cannot change the board: off it, on a solved board, or moving it. */
+  /** `edits` is false for a press that does not draw or erase: off the board, on a solved board, moving it, or a two-click tap. */
   | { type: 'down'; pointerId: number; cell: Cell; edits: boolean; button: number; isPrimary: boolean }
   /** `pressed` is false once the button is up. */
   | { type: 'move'; pointerId: number; cell: Cell; pressed: boolean }
@@ -92,6 +92,17 @@ export function step(aim: Aim | null, input: PointerInput): Step {
     case 'escape':
       return { ...none, aim: null };
   }
+}
+
+/**
+ * Two-click select: what a tap on `cell` does, given the first corner if one is chosen. The first
+ * tap chooses the corner. The second places the rectangle between the two corners, or, on the
+ * corner itself, does what a tap does without two-click: 1×1 on an empty cell, removal on a piece.
+ */
+export function twoClickTap(corner: Cell | null, cell: Cell, color: number, pieces: readonly Piece[]): { corner: Cell | null; action: PieceAction | null } {
+  if (!corner) return { corner: cell, action: null };
+  if (sameCell(corner, cell) && pieces.some((p) => contains(p, cell.x, cell.y))) return { corner: null, action: { type: 'remove', ...cell } };
+  return { corner: null, action: { type: 'place', piece: { ...rectBetween(corner, cell), color } } };
 }
 
 /** What releasing a press does: a tap on a piece removes it; anything else places the rectangle it spans. */

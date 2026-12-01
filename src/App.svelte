@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import TopBar from './ui/TopBar.svelte';
   import BottomBar from './ui/BottomBar.svelte';
+  import SettingsDialog from './ui/SettingsDialog.svelte';
   import SolvedDialog from './ui/SolvedDialog.svelte';
   import Toast from './ui/Toast.svelte';
   import Stage from './board/Stage.svelte';
@@ -13,7 +14,7 @@
   import { type Identity, randomSeed, withSeed } from './core/identity';
   import { formatTime, t } from './i18n/index.svelte';
   import { canShare, linkedPuzzle, shareLink, showInAddressBar } from './link';
-  import { flags } from './persist';
+  import { flags, type Settings, settings as storedSettings } from './persist';
   import { Session } from './session.svelte';
 
   const link = linkedPuzzle();
@@ -21,6 +22,8 @@
   const viewport = new Viewport(() => session.generated?.puzzle ?? null);
   let hidden = $state(document.visibilityState === 'hidden');
   let resultOpen = $state(false);
+  let settingsOpen = $state(false);
+  let settings = $state.raw(storedSettings.read());
   let customSize = $state(flags.read().customSize ?? { width: 10, height: 10 });
   let toast = $state<string | null>(null);
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -29,7 +32,7 @@
   const time = $derived(formatTime(session.clock.elapsed));
   const sharedLink = $derived(canShare ? shareLink(session.identity) : null);
   // The clock runs while the puzzle is on screen and nothing covers it.
-  const running = $derived(session.generated !== null && !game.solved && !hidden && !resultOpen);
+  const running = $derived(session.generated !== null && !game.solved && !hidden && !resultOpen && !settingsOpen);
 
   $effect(() => {
     // Also covers a puzzle that appears while the clock is stopped, such as in a hidden tab.
@@ -58,6 +61,11 @@
     clearTimeout(toastTimer);
     toast = message;
     toastTimer = setTimeout(() => (toast = null), 3500);
+  }
+
+  function changeSettings(next: Settings) {
+    settings = next;
+    storedSettings.write(next);
   }
 
   function onaction(action: GameAction) {
@@ -98,8 +106,16 @@
     onchoose={(d: DifficultyId) => open({ kind: 'std', difficulty: d, seed: randomSeed() })}
     oncustom={(width, height) => open({ kind: 'custom', width, height, seed: randomSeed() })}
     onresult={() => (resultOpen = true)}
+    onsettings={() => (settingsOpen = true)}
   />
-  <Stage {viewport} puzzle={session.generated?.puzzle ?? null} pieces={game.pieces} locked={game.solved} {onaction}>
+  <Stage
+    {viewport}
+    puzzle={session.generated?.puzzle ?? null}
+    pieces={game.pieces}
+    locked={game.solved}
+    twoClick={settings.twoClick}
+    {onaction}
+  >
     {#if session.generating}
       <p class="message">{t('generating')}</p>
     {:else}
@@ -138,6 +154,7 @@
   onreplay={replay}
   onshare={share}
 />
+<SettingsDialog open={settingsOpen} {settings} onchange={changeSettings} onclose={() => (settingsOpen = false)} />
 <Toast message={toast} />
 
 <style>

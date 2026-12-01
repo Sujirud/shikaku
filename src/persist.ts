@@ -3,6 +3,26 @@
 import { MAX_SIDE } from './core/identity';
 import { storedValue } from './core/storage';
 
+/** The player's choices in Settings. A field missing from stored data takes its default. */
+export type Settings = {
+  /** Tap two corners to draw instead of dragging. */
+  twoClick: boolean;
+};
+
+const defaultSettings: Settings = { twoClick: false };
+
+export const settings = storedValue<Settings>({
+  key: 'shikaku.settings',
+  version: 1,
+  migrations: [],
+  parse(data) {
+    if (typeof data !== 'object' || data === null) return null;
+    const { twoClick } = data as Partial<Settings>;
+    return { twoClick: typeof twoClick === 'boolean' ? twoClick : defaultSettings.twoClick };
+  },
+  initial: () => ({ ...defaultSettings }),
+});
+
 type Flags = {
   /** The size last played as a custom board, offered again in the Custom popover. */
   customSize: { width: number; height: number } | null;

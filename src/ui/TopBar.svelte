@@ -14,6 +14,7 @@
     onchoose,
     oncustom,
     onresult,
+    onsettings,
   }: {
     identity: Identity;
     time: string;
@@ -24,6 +25,7 @@
     oncustom: (width: number, height: number) => void;
     /** Shows the result of a solved puzzle again. */
     onresult: () => void;
+    onsettings: () => void;
   } = $props();
 
   let menuButton = $state<HTMLButtonElement>();
@@ -110,7 +112,7 @@
 
   <button class="btn icon" title={t('stats')} aria-label={t('stats')}><Icon name="stats" /></button>
   <button class="btn icon" title={t('howToPlay')} aria-label={t('howToPlay')}><Icon name="help" /></button>
-  <button class="btn icon" title={t('settings')} aria-label={t('settings')}><Icon name="settings" /></button>
+  <button class="btn icon" title={t('settings')} aria-label={t('settings')} onclick={onsettings}><Icon name="settings" /></button>
 </header>
 
 <style>
