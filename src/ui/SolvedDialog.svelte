@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LinkField from './LinkField.svelte';
   import type { Identity } from '../core/identity';
   import { t } from '../i18n/index.svelte';
 
@@ -6,24 +7,36 @@
     open,
     time,
     identity,
+    link,
     onclose,
     onnew,
     onreplay,
+    onshare,
   }: {
     open: boolean;
     time: string;
     identity: Identity;
+    /** The link Share copies; null when there is no address to share from. */
+    link: string | null;
     onclose: () => void;
     onnew: () => void;
     onreplay: () => void;
+    /** Copies the link; false when copying was refused. */
+    onshare: () => Promise<boolean>;
   } = $props();
+
+  // Everything outside a modal dialog is inert, so a link that could not be copied is shown here.
+  let refused = $state(false);
 
   let dialog = $state<HTMLDialogElement>();
 
   // A modal <dialog> keeps focus inside, closes on Esc and returns focus when it closes.
   $effect(() => {
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      refused = false;
+      dialog.showModal();
+    }
     else if (!open && dialog.open) dialog.close();
   });
 </script>
@@ -51,7 +64,13 @@
     <div class="actions">
       <button class="btn primary" onclick={onnew}>{t('newPuzzle')}</button>
       <button class="btn" onclick={onreplay}>{t('replay')}</button>
+      {#if link}
+        <button class="btn" onclick={async () => (refused = !(await onshare()))}>{t('share')}</button>
+      {/if}
     </div>
+    {#if refused && link}
+      <div class="link"><LinkField {link} /></div>
+    {/if}
     <p class="hint">{t('lookAtBoard')}</p>
   </div>
 </dialog>
@@ -109,6 +128,10 @@
   .actions .btn {
     flex: 1;
     padding: 0 10px;
+  }
+
+  .link {
+    margin-top: 14px;
   }
 
   .hint {

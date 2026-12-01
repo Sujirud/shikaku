@@ -1,36 +1,43 @@
 <script lang="ts">
+  import CustomForm from './CustomForm.svelte';
   import Icon from './Icon.svelte';
+  import Popover from './Popover.svelte';
   import { t } from '../i18n/index.svelte';
   import { difficulties, type DifficultyId } from '../core/difficulty';
+  import type { Identity } from '../core/identity';
 
   let {
-    difficulty,
+    identity,
     time,
     solved,
+    customSize,
     onchoose,
+    oncustom,
     onresult,
   }: {
-    difficulty: DifficultyId | 'custom';
+    identity: Identity;
     time: string;
     solved: boolean;
+    /** The size the Custom popover offers. */
+    customSize: { width: number; height: number };
     onchoose: (difficulty: DifficultyId) => void;
+    oncustom: (width: number, height: number) => void;
     /** Shows the result of a solved puzzle again. */
     onresult: () => void;
   } = $props();
 
   let menuButton = $state<HTMLButtonElement>();
-  let menu = $state<HTMLElement>();
+  let customButton = $state<HTMLButtonElement>();
+  let menu = $state<Popover>();
+  let custom = $state<Popover>();
 
-  // Popovers open in the middle of the screen; this one belongs under its button, inside the window.
-  function placeMenu(e: ToggleEvent) {
-    if (e.newState !== 'open' || !menu || !menuButton) return;
-    const anchor = menuButton.getBoundingClientRect();
-    menu.style.top = `${anchor.bottom + 8}px`;
-    menu.style.left = `${Math.max(8, Math.min(anchor.left, innerWidth - menu.offsetWidth - 8))}px`;
-  }
+  const difficulty = $derived(identity.kind === 'custom' ? null : identity.difficulty);
+  const selectedLabel = $derived(
+    identity.kind === 'custom' ? t('customSize', { width: identity.width, height: identity.height }) : t(identity.difficulty),
+  );
 
   function choose(id: DifficultyId) {
-    menu?.hidePopover();
+    menu?.hide();
     if (id !== difficulty) onchoose(id);
   }
 </script>
@@ -57,17 +64,49 @@
       </button>
     {/each}
   </div>
-  <button class="btn custom" class:selected={difficulty === 'custom'} aria-pressed={difficulty === 'custom'}>{t('custom')}</button>
-  <button class="btn menu" bind:this={menuButton} popovertarget="difficulty-menu" aria-label="{t('difficulty')}: {t(difficulty)}">
-    {t(difficulty)}<Icon name="chevronDown" size={18} />
+  <button
+    class="btn custom"
+    class:selected={identity.kind === 'custom'}
+    bind:this={customButton}
+    popovertarget="custom-popover"
+    aria-label={identity.kind === 'custom' ? `${t('custom')}: ${selectedLabel}` : t('custom')}
+  >
+    {identity.kind === 'custom' ? selectedLabel : t('custom')}
   </button>
-  <div id="difficulty-menu" class="popover" popover bind:this={menu} ontoggle={placeMenu}>
+  <button class="btn menu" bind:this={menuButton} popovertarget="difficulty-menu" aria-label="{t('difficulty')}: {selectedLabel}">
+    {selectedLabel}<Icon name="chevronDown" size={18} />
+  </button>
+
+  <Popover id="difficulty-menu" label={t('difficulty')} anchor={() => menuButton} bind:this={menu}>
     {#each difficulties as d (d.id)}
       <button class="item" class:selected={d.id === difficulty} aria-pressed={d.id === difficulty} onclick={() => choose(d.id)}>
         {t(d.id)}
       </button>
     {/each}
-  </div>
+    <button
+      class="item"
+      class:selected={identity.kind === 'custom'}
+      onclick={() => {
+        menu?.hide();
+        custom?.show();
+      }}
+    >
+      {t('customMenu')}
+    </button>
+  </Popover>
+  <!-- Opened from the Custom button, or from the menu on narrow screens where that button is hidden. -->
+  <Popover id="custom-popover" label={t('custom')} anchor={() => (customButton?.offsetParent ? customButton : menuButton)} bind:this={custom}>
+    <!-- Started again from the offered size whenever that size changes. -->
+    {#key customSize}
+      <CustomForm
+        size={customSize}
+        onplay={(width, height) => {
+          custom?.hide();
+          oncustom(width, height);
+        }}
+      />
+    {/key}
+  </Popover>
 
   <button class="btn icon" title={t('stats')} aria-label={t('stats')}><Icon name="stats" /></button>
   <button class="btn icon" title={t('howToPlay')} aria-label={t('howToPlay')}><Icon name="help" /></button>
@@ -162,17 +201,6 @@
     padding: 0 8px 0 12px;
   }
 
-  .popover {
-    inset: auto;
-    margin: 0;
-    min-width: 140px;
-    padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--bar);
-    color: var(--text);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
-  }
   .item {
     display: block;
     width: 100%;

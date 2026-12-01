@@ -1,41 +1,53 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import LinkField from './LinkField.svelte';
+  import Popover from './Popover.svelte';
+  import SeedForm from './SeedForm.svelte';
   import type { IconName } from './icons';
   import { t } from '../i18n/index.svelte';
   import type { MessageKey } from '../i18n/index.svelte';
 
   let {
     zoom,
+    seed,
+    link,
     canUndo,
     canRedo,
     canClear,
     onnew,
+    onseed,
     onreplay,
+    onshare,
     onundo,
     onredo,
     onclear,
   }: {
     zoom: number;
+    /** The seed being played; null for a daily puzzle. */
+    seed: string | null;
+    /** The link Share copies; null when there is no address to share from. */
+    link: string | null;
     canUndo: boolean;
     canRedo: boolean;
     canClear: boolean;
     onnew: () => void;
+    onseed: (seed: string) => void;
     onreplay: () => void;
+    /** Copies the link; false when copying was refused. */
+    onshare: () => Promise<boolean>;
     onundo: () => void;
     onredo: () => void;
     onclear: () => void;
   } = $props();
 
-  type Tool = { icon: IconName; label: MessageKey; enabled: boolean; run?: () => void };
-  const groups: Tool[][] = $derived([
-    [{ icon: 'replay', label: 'replay', enabled: true, run: onreplay }],
-    [{ icon: 'share', label: 'share', enabled: true }],
-    [
-      { icon: 'undo', label: 'undo', enabled: canUndo, run: onundo },
-      { icon: 'redo', label: 'redo', enabled: canRedo, run: onredo },
-      { icon: 'clear', label: 'clear', enabled: canClear, run: onclear },
-    ],
-  ]);
+  let moreButton = $state<HTMLButtonElement>();
+  let shareButton = $state<HTMLButtonElement>();
+  let seedPopover = $state<Popover>();
+  let linkPopover = $state<Popover>();
+
+  async function share() {
+    if (!(await onshare())) linkPopover?.show();
+  }
 </script>
 
 <footer class="bar">
@@ -43,17 +55,40 @@
     <button class="btn primary new" title={t('newPuzzle')} onclick={onnew}>
       <Icon name="plus" /><span class="long">{t('newPuzzle')}</span><span class="short">{t('newPuzzleShort')}</span>
     </button>
-    <button class="btn primary more" title={t('chooseSeed')} aria-label={t('chooseSeed')}><Icon name="chevronUp" /></button>
+    <button class="btn primary more" title={t('chooseSeed')} aria-label={t('chooseSeed')} bind:this={moreButton} popovertarget="seed-popover">
+      <Icon name="chevronUp" />
+    </button>
   </span>
+  <Popover id="seed-popover" label={t('chooseSeed')} anchor={() => moreButton} above bind:this={seedPopover}>
+    <SeedForm
+      current={seed}
+      onplay={(chosen) => {
+        seedPopover?.hide();
+        onseed(chosen);
+      }}
+    />
+  </Popover>
 
-  {#each groups as group, g (g)}
-    {#if g > 0}<span class="separator" aria-hidden="true"></span>{/if}
-    {#each group as tool (tool.label)}
-      <button class="btn tool" title={t(tool.label)} disabled={!tool.enabled} onclick={tool.run}>
-        <Icon name={tool.icon} /><span class="label">{t(tool.label)}</span>
-      </button>
-    {/each}
-  {/each}
+  {#snippet tool(icon: IconName, label: MessageKey, enabled: boolean, run: () => void)}
+    <button class="btn tool" title={t(label)} disabled={!enabled} onclick={run}>
+      <Icon name={icon} /><span class="label">{t(label)}</span>
+    </button>
+  {/snippet}
+
+  {@render tool('replay', 'replay', true, onreplay)}
+  <span class="separator" aria-hidden="true"></span>
+  <button class="btn tool" title={t('share')} disabled={link === null} onclick={share} bind:this={shareButton}>
+    <Icon name="share" /><span class="label">{t('share')}</span>
+  </button>
+  <span class="separator" aria-hidden="true"></span>
+  {@render tool('undo', 'undo', canUndo, onundo)}
+  {@render tool('redo', 'redo', canRedo, onredo)}
+  {@render tool('clear', 'clear', canClear, onclear)}
+  {#if link}
+    <Popover id="link-popover" label={t('share')} anchor={() => shareButton} above bind:this={linkPopover}>
+      <LinkField {link} />
+    </Popover>
+  {/if}
 
   <span class="separator" aria-hidden="true"></span>
   <button class="btn zoom" title={t('zoom')} aria-label="{t('zoom')} {zoom}%">{zoom}%<Icon name="chevronDown" size={18} /></button>

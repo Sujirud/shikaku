@@ -8,7 +8,7 @@ export type Identity =
   | { kind: 'daily'; date: string; difficulty: DifficultyId };
 
 /** Largest width or height of a custom board. */
-const MAX_SIDE = 36;
+export const MAX_SIDE = 36;
 const MAX_SEED_LENGTH = 32;
 
 const SEED_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -42,7 +42,7 @@ export function identityKey(id: Identity): string {
   }
 }
 
-function boardSize(id: Identity): { width: number; height: number } {
+export function boardSize(id: Identity): { width: number; height: number } {
   if (id.kind === 'custom') return { width: id.width, height: id.height };
   const { size } = difficulties.find((d) => d.id === id.difficulty)!;
   return { width: size, height: size };
@@ -65,7 +65,7 @@ export function toQuery(id: Identity): string {
 }
 
 /** A puzzle named by a link, and the generator version the link was made with. */
-type PuzzleLink = { identity: Identity; version: number };
+export type PuzzleLink = { identity: Identity; version: number };
 
 /** Reads a link's query string. Null when it names no puzzle or any of its puzzle parameters is invalid. */
 export function parseQuery(search: string): PuzzleLink | null {

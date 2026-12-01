@@ -5,18 +5,22 @@
   import { chooseColor, colorChoices } from '../core/colors';
   import type { GameAction, Piece } from '../core/game';
   import type { Puzzle } from '../core/puzzle';
+  import type { Snippet } from 'svelte';
 
   let {
     puzzle,
     pieces,
     locked,
     onaction,
+    children,
   }: {
-    puzzle: Puzzle;
+    /** Null while there is no board to show; the children explain why. */
+    puzzle: Puzzle | null;
     pieces: Piece[];
     /** A solved board takes no drawing. */
     locked: boolean;
     onaction: (action: GameAction) => void;
+    children?: Snippet;
   } = $props();
 
   let stageWidth = $state(0);
@@ -26,7 +30,7 @@
   /** The colour the aimed piece will get. */
   let color = $state(0);
 
-  const cell = $derived(fitCellSize(puzzle.width, puzzle.height, stageWidth, stageHeight));
+  const cell = $derived(puzzle ? fitCellSize(puzzle.width, puzzle.height, stageWidth, stageHeight) : 0);
   const pending = $derived(aim && outcome(aim, color, pieces));
 
   const randomInt = (n: number) => Math.floor(Math.random() * n);
@@ -51,11 +55,11 @@
   }
 
   function cellUnder(e: PointerEvent, box = boardElement!.getBoundingClientRect()) {
-    return cellAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height, puzzle.width, puzzle.height);
+    return cellAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height, puzzle!.width, puzzle!.height);
   }
 
   function onpointerdown(e: PointerEvent) {
-    if (locked || !boardElement) return;
+    if (locked || !puzzle || !boardElement) return;
     const box = boardElement.getBoundingClientRect();
     const onBoard = e.clientX >= box.left && e.clientX < box.right && e.clientY >= box.top && e.clientY < box.bottom;
     const before = aim;
@@ -97,8 +101,12 @@
   {onlostpointercapture}
   oncontextmenu={(e) => e.preventDefault()}
 >
-  {#if cell > 0}
-    <Board {puzzle} {pieces} {pending} {cell} bind:element={boardElement} />
+  {#if puzzle}
+    {#if cell > 0}
+      <Board {puzzle} {pieces} {pending} {cell} bind:element={boardElement} />
+    {/if}
+  {:else}
+    {@render children?.()}
   {/if}
 </main>
 

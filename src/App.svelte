@@ -3,20 +3,29 @@
   import TopBar from './ui/TopBar.svelte';
   import BottomBar from './ui/BottomBar.svelte';
   import SolvedDialog from './ui/SolvedDialog.svelte';
+  import Toast from './ui/Toast.svelte';
   import Stage from './board/Stage.svelte';
+  import { copyText } from './ui/clipboard';
   import type { DifficultyId } from './core/difficulty';
   import type { GameAction } from './core/game';
-  import { randomSeed } from './core/identity';
-  import { formatTime } from './i18n/index.svelte';
+  import { GENERATOR_VERSION } from './core/generator';
+  import { type Identity, randomSeed, withSeed } from './core/identity';
+  import { formatTime, t } from './i18n/index.svelte';
+  import { canShare, linkedPuzzle, shareLink, showInAddressBar } from './link';
+  import { flags } from './persist';
   import { Session } from './session.svelte';
 
-  const session = new Session({ kind: 'std', difficulty: 'easy', seed: randomSeed() });
+  const link = linkedPuzzle();
+  const session = new Session(link?.identity ?? { kind: 'std', difficulty: 'easy', seed: randomSeed() });
   let hidden = $state(document.visibilityState === 'hidden');
   let resultOpen = $state(false);
+  let customSize = $state(flags.read().customSize ?? { width: 10, height: 10 });
+  let toast = $state<string | null>(null);
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   const game = $derived(session.game);
-  const difficulty = $derived(session.identity.kind === 'custom' ? 'custom' : session.identity.difficulty);
   const time = $derived(formatTime(session.clock.elapsed));
+  const sharedLink = $derived(canShare ? shareLink(session.identity) : null);
   // The clock runs while the puzzle is on screen and nothing covers it.
   const running = $derived(session.generated !== null && !game.solved && !hidden && !resultOpen);
 
@@ -31,13 +40,43 @@
     };
   });
 
+  $effect(() => showInAddressBar(session.identity));
+
+  // The Custom popover offers the size last played, however the board was opened.
+  $effect(() => {
+    const { identity } = session;
+    if (identity.kind !== 'custom') return;
+    customSize = { width: identity.width, height: identity.height };
+    untrack(() => flags.write({ ...flags.read(), customSize }));
+  });
+
+  if (link && link.version !== GENERATOR_VERSION) notify(t('otherVersion'));
+
+  function notify(message: string) {
+    clearTimeout(toastTimer);
+    toast = message;
+    toastTimer = setTimeout(() => (toast = null), 3500);
+  }
+
   function onaction(action: GameAction) {
     if (session.play(action)) resultOpen = true;
   }
 
-  function start(change: () => void) {
-    change();
+  function open(identity: Identity) {
+    session.open(identity);
     resultOpen = false;
+  }
+
+  function replay() {
+    session.replay();
+    resultOpen = false;
+  }
+
+  async function share(): Promise<boolean> {
+    if (!sharedLink) return false;
+    const copied = await copyText(sharedLink);
+    if (copied) notify(t('linkCopied'));
+    return copied;
   }
 </script>
 
@@ -45,22 +84,35 @@
 
 <div class="app">
   <TopBar
-    {difficulty}
+    identity={session.identity}
     {time}
     solved={game.solved}
-    onchoose={(d: DifficultyId) => start(() => session.open({ kind: 'std', difficulty: d, seed: randomSeed() }))}
+    {customSize}
+    onchoose={(d: DifficultyId) => open({ kind: 'std', difficulty: d, seed: randomSeed() })}
+    oncustom={(width, height) => open({ kind: 'custom', width, height, seed: randomSeed() })}
     onresult={() => (resultOpen = true)}
   />
-  {#if session.generated}
-    <Stage puzzle={session.generated.puzzle} pieces={game.pieces} locked={game.solved} {onaction} />
-  {/if}
+  <Stage puzzle={session.generated?.puzzle ?? null} pieces={game.pieces} locked={game.solved} {onaction}>
+    {#if session.generating}
+      <p class="message">{t('generating')}</p>
+    {:else}
+      <div class="message">
+        <p>{t('cantCreate')}</p>
+        <button class="btn primary" onclick={() => open(withSeed(session.identity, randomSeed()))}>{t('newPuzzle')}</button>
+      </div>
+    {/if}
+  </Stage>
   <BottomBar
     zoom={100}
+    seed={session.identity.kind === 'daily' ? null : session.identity.seed}
+    link={sharedLink}
     canUndo={!game.solved && game.undo.length > 0}
     canRedo={!game.solved && game.redo.length > 0}
     canClear={!game.solved && game.pieces.length > 0}
-    onnew={() => start(() => session.newPuzzle())}
-    onreplay={() => start(() => session.replay())}
+    onnew={() => open(withSeed(session.identity, randomSeed()))}
+    onseed={(seed) => open(withSeed(session.identity, seed))}
+    onreplay={replay}
+    onshare={share}
     onundo={() => onaction({ type: 'undo' })}
     onredo={() => onaction({ type: 'redo' })}
     onclear={() => onaction({ type: 'clear' })}
@@ -71,10 +123,13 @@
   open={resultOpen}
   {time}
   identity={session.identity}
+  link={sharedLink}
   onclose={() => (resultOpen = false)}
-  onnew={() => start(() => session.newPuzzle())}
-  onreplay={() => start(() => session.replay())}
+  onnew={() => open(withSeed(session.identity, randomSeed()))}
+  onreplay={replay}
+  onshare={share}
 />
+<Toast message={toast} />
 
 <style>
   .app {
@@ -82,5 +137,18 @@
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
+  }
+
+  .message {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .message p {
+    margin: 0;
   }
 </style>
