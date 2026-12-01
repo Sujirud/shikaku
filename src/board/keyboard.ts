@@ -4,10 +4,10 @@
 export type Key = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
 
 /** Shortcuts that work anywhere on the page except in text fields. */
-export type Shortcut = 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomFit';
+type Shortcut = 'undo' | 'redo' | 'zoomIn' | 'zoomOut' | 'zoomFit';
 
 /** Keys the board takes while it has the focus. Space confirms too, but on release (see Stage). */
-export type BoardKey = { type: 'move'; dx: number; dy: number } | { type: 'confirm' } | { type: 'remove' };
+type BoardKey = { type: 'move'; dx: number; dy: number } | { type: 'confirm' } | { type: 'remove' };
 
 /**
  * The key as a Latin character. On a layout whose keys type other scripts (Thai, for example),
