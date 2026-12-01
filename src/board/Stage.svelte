@@ -2,7 +2,7 @@
   import Board from './Board.svelte';
   import { cellAt, fitCellSize } from './geometry';
   import { chooseColor, colorChoices } from '../core/colors';
-  import type { GameAction, Piece } from '../core/game';
+  import type { GameAction, Piece, PieceAction } from '../core/game';
   import { contains, type Puzzle, type Rect } from '../core/puzzle';
 
   let {
@@ -34,8 +34,7 @@
   let aim = $state<Aim | null>(null);
 
   const cell = $derived(fitCellSize(puzzle.width, puzzle.height, stageWidth, stageHeight));
-  // A press shows nothing until it becomes a drag: a tap removes a piece, so outlining it first would mislead.
-  const shownAim = $derived(aim?.dragged ? { rect: between(aim.start, aim.end), color: aim.color } : null);
+  const pending = $derived(aim && outcome(aim));
 
   const randomInt = (n: number) => Math.floor(Math.random() * n);
 
@@ -43,6 +42,12 @@
     const x = Math.min(a.x, b.x);
     const y = Math.min(a.y, b.y);
     return { x, y, w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 };
+  }
+
+  /** What releasing now would do: a tap on a piece removes it, anything else places the aimed rectangle. */
+  function outcome(a: Aim): PieceAction {
+    if (!a.dragged && pieces.some((p) => contains(p, a.start.x, a.start.y))) return { type: 'remove', ...a.start };
+    return { type: 'place', piece: { ...between(a.start, a.end), color: a.color } };
   }
 
   function boardBox() {
@@ -89,11 +94,9 @@
 
   function onpointerup(e: PointerEvent) {
     if (!aim || e.pointerId !== aim.pointerId) return;
-    const { start, end, dragged, color } = follow(e, aim);
+    const released = follow(e, aim);
     aim = null;
-    const tappedPiece = !dragged && pieces.some((p) => contains(p, start.x, start.y));
-    if (tappedPiece) onaction({ type: 'remove', ...start });
-    else onaction({ type: 'place', piece: { ...between(start, end), color } });
+    onaction(outcome(released));
   }
 
   function cancel(e: PointerEvent) {
@@ -119,7 +122,8 @@
   oncontextmenu={(e) => e.preventDefault()}
 >
   {#if cell > 0}
-    <Board {puzzle} {pieces} aim={shownAim} {cell} bind:element={boardElement} />
+    <!-- A press shows nothing until it becomes a drag: a tap removes a piece, so outlining it first would mislead. -->
+    <Board {puzzle} {pieces} pending={aim?.dragged ? pending : null} {cell} bind:element={boardElement} />
   {/if}
 </main>
 

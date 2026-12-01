@@ -16,14 +16,14 @@ export type Game = {
   solved: boolean;
 };
 
-export type GameAction =
+/** What drawing on the board does: one piece placed or removed. */
+export type PieceAction =
   /** Places a piece, replacing every piece it overlaps. */
   | { type: 'place'; piece: Piece }
   /** Removes the piece covering a cell. */
-  | { type: 'remove'; x: number; y: number }
-  | { type: 'clear' }
-  | { type: 'undo' }
-  | { type: 'redo' };
+  | { type: 'remove'; x: number; y: number };
+
+export type GameAction = PieceAction | { type: 'clear' } | { type: 'undo' } | { type: 'redo' };
 
 export const HISTORY_LIMIT = 500;
 

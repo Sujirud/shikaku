@@ -1,23 +1,25 @@
 <script lang="ts">
-  import type { Piece } from '../core/game';
-  import { contains, type Puzzle, type Rect } from '../core/puzzle';
+  import type { Piece, PieceAction } from '../core/game';
+  import { contains, type Puzzle } from '../core/puzzle';
   import { t } from '../i18n/index.svelte';
   import { GAP, PADDING } from './geometry';
 
   let {
     puzzle,
     pieces,
-    aim,
+    pending,
     cell,
     element = $bindable(),
   }: {
     puzzle: Puzzle;
     pieces: Piece[];
-    /** The rectangle being drawn and the colour it will get. */
-    aim: { rect: Rect; color: number } | null;
+    /** What releasing the pointer would do, shown as a preview. */
+    pending: PieceAction | null;
     cell: number;
     element?: HTMLElement;
   } = $props();
+
+  const aim = $derived(pending?.type === 'place' ? pending.piece : null);
 
   const covered = $derived.by(() => {
     const grid = new Uint8Array(puzzle.width * puzzle.height);
@@ -47,15 +49,14 @@
   {/each}
 
   {#if aim}
-    {@const r = aim.rect}
-    <div class="aim" style:--x={r.x} style:--y={r.y} style:--w={r.w} style:--h={r.h} style:--color="var(--piece-{aim.color})"></div>
+    <div class="aim" style:--x={aim.x} style:--y={aim.y} style:--w={aim.w} style:--h={aim.h} style:--color="var(--piece-{aim.color})"></div>
   {/if}
 
   {#each puzzle.clues as c (`${c.x},${c.y}`)}
     <div
       class="clue"
       class:on-piece={covered[c.y * puzzle.width + c.x]}
-      class:aimed={aim && contains(aim.rect, c.x, c.y)}
+      class:aimed={aim && contains(aim, c.x, c.y)}
       style:--x={c.x}
       style:--y={c.y}
       style:--w="1"
@@ -66,9 +67,8 @@
   {/each}
 
   {#if aim}
-    {@const r = aim.rect}
-    <div class="tag" style:--x={r.x} style:--y={r.y} style:--w={r.w} style:--h={r.h} style:--color="var(--piece-{aim.color})">
-      <span>{t('aimSize', { width: r.w, height: r.h, area: r.w * r.h })}</span>
+    <div class="tag" style:--x={aim.x} style:--y={aim.y} style:--w={aim.w} style:--h={aim.h} style:--color="var(--piece-{aim.color})">
+      <span>{t('aimSize', { width: aim.w, height: aim.h, area: aim.w * aim.h })}</span>
     </div>
   {/if}
 </div>
