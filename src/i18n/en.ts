@@ -25,7 +25,11 @@ const en = {
   reduced: 'Reduced',
   twoClick: 'Two-click select',
   twoClickHint: 'Tap one cell, then another to draw a rectangle between them — instead of dragging.',
+  highlightErrors: 'Highlight errors',
+  highlightErrorsHint: 'Fade and outline pieces that break a rule, such as a wrong size or no clue.',
   showTimer: 'Show timer',
+  sound: 'Sound',
+  haptics: 'Haptics',
   done: 'Done',
   newPuzzle: 'New Puzzle',
   newPuzzleShort: 'New',
@@ -58,6 +62,8 @@ const en = {
   showResult: 'Solved in {time}. Show the result',
   lookAtBoard: 'Tap outside to look at the board',
   aimSize: '{width}×{height}={area}',
+  // A clue in a piece of another size, with Highlight errors on.
+  wrongSize: '{area}/{clue}',
 } satisfies Record<string, string>;
 
 export default en;

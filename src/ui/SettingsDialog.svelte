@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
+  import { canVibrate } from './haptics';
   import { motions, type Settings, themes } from '../persist';
   import { languages, t } from '../i18n/index.svelte';
 
@@ -77,7 +78,12 @@
     (motion) => change({ motion: motion as Settings['motion'] }),
   )}
   {@render toggle('two-click', t('twoClick'), t('twoClickHint'), settings.twoClick, (twoClick) => change({ twoClick }))}
+  {@render toggle('errors', t('highlightErrors'), t('highlightErrorsHint'), settings.highlightErrors, (highlightErrors) => change({ highlightErrors }))}
   {@render toggle('timer', t('showTimer'), null, settings.showTimer, (showTimer) => change({ showTimer }))}
+  {@render toggle('sound', t('sound'), null, settings.sound, (sound) => change({ sound }))}
+  {#if canVibrate}
+    {@render toggle('haptics', t('haptics'), null, settings.haptics, (haptics) => change({ haptics }))}
+  {/if}
   <button class="btn primary done" onclick={onclose}>{t('done')}</button>
 </Dialog>
 

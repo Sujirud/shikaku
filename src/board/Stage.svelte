@@ -1,6 +1,6 @@
 <script lang="ts">
   import { on } from 'svelte/events';
-  import Board from './Board.svelte';
+  import Board, { type Landing } from './Board.svelte';
   import SizeTag from './SizeTag.svelte';
   import { type Aim, type Cell, KEYBOARD, keyboardAim, outcome, type PointerInput, rectBetween, step, twoClickTap } from './drawing';
   import { cellAt } from './geometry';
@@ -17,6 +17,8 @@
     viewport,
     puzzle,
     pieces,
+    highlightErrors,
+    landing,
     locked,
     twoClick,
     onaction,
@@ -27,6 +29,8 @@
     /** Null while there is no board to show; the children explain why. */
     puzzle: Puzzle | null;
     pieces: Piece[];
+    highlightErrors: boolean;
+    landing: Landing | null;
     /** A solved board takes no drawing. */
     locked: boolean;
     /** Two-click select: taps choose two corners, and dragging on the board moves it. */
@@ -425,6 +429,8 @@
         <Board
           {puzzle}
           {pieces}
+          {highlightErrors}
+          {landing}
           {pending}
           sizeTag={!fingerTag}
           cursor={showCursor ? cursor : null}

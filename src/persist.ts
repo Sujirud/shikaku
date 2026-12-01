@@ -15,10 +15,24 @@ export type Settings = {
   motion: (typeof motions)[number];
   /** Tap two corners to draw instead of dragging. */
   twoClick: boolean;
+  /** Fade pieces that break a rule, and let placements sound and feel right or wrong. */
+  highlightErrors: boolean;
   showTimer: boolean;
+  sound: boolean;
+  /** Vibration, where the browser has it. */
+  haptics: boolean;
 };
 
-const defaultSettings: Settings = { language: 'system', theme: 'system', motion: 'system', twoClick: false, showTimer: true };
+const defaultSettings: Settings = {
+  language: 'system',
+  theme: 'system',
+  motion: 'system',
+  twoClick: false,
+  highlightErrors: false,
+  showTimer: true,
+  sound: true,
+  haptics: false,
+};
 
 /**
  * Settings from stored data. Each field that is missing or not one of its choices takes its
@@ -34,7 +48,10 @@ export function parseSettings(data: unknown): Settings | null {
     theme: choose('theme', themes),
     motion: choose('motion', motions),
     twoClick: choose('twoClick', [true, false]),
+    highlightErrors: choose('highlightErrors', [true, false]),
     showTimer: choose('showTimer', [true, false]),
+    sound: choose('sound', [true, false]),
+    haptics: choose('haptics', [true, false]),
   };
 }
 

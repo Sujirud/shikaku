@@ -1,8 +1,19 @@
+<script lang="ts" module>
+  import type { Rect } from '../core/puzzle';
+
+  /** The piece just placed and how it moves to show it landed: a hop, or a shake when it is wrong. */
+  export type Landing = { piece: Rect; motion: 'hop' | 'shake' };
+</script>
+
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import type { HTMLAttributes } from 'svelte/elements';
   import type { Piece, PieceAction } from '../core/game';
-  import { contains, type Puzzle } from '../core/puzzle';
+  import { contains, type Puzzle, sameRect } from '../core/puzzle';
+  import { pieceStatus } from '../core/rules';
   import { t } from '../i18n/index.svelte';
+  import { reducedMotion } from '../ui/pageSettings';
   import type { Cell } from './drawing';
   import { GAP, LIP, PADDING } from './geometry';
   import SizeTag from './SizeTag.svelte';
@@ -10,6 +21,8 @@
   let {
     puzzle,
     pieces,
+    highlightErrors,
+    landing,
     pending,
     sizeTag,
     cursor,
@@ -18,6 +31,10 @@
   }: {
     puzzle: Puzzle;
     pieces: Piece[];
+    /** Fades the pieces that break a rule, and shows a wrong size as `area/clue`. */
+    highlightErrors: boolean;
+    /** Plays on the piece and its clues whenever a new one is given. */
+    landing: Landing | null;
     /** What releasing the pointer would do, shown as a preview. */
     pending: PieceAction | null;
     /** Shows the aim's size in the middle of its rectangle; off while a finger covers that spot. */
@@ -31,14 +48,44 @@
   // A piece about to be removed fades over the empty cells it will leave behind.
   const removing = $derived(pending?.type === 'remove' ? pieces.find((p) => contains(p, pending.x, pending.y)) : undefined);
 
-  const covered = $derived.by(() => {
-    const grid = new Uint8Array(puzzle.width * puzzle.height);
-    for (const p of pieces) {
-      if (p === removing) continue;
-      for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y * puzzle.width + x] = 1;
-    }
+  /** Which piece covers each cell, by index into `pieces`, or -1; a piece about to be removed covers nothing. */
+  const owners = $derived.by(() => {
+    const grid = new Int32Array(puzzle.width * puzzle.height).fill(-1);
+    pieces.forEach((p, i) => {
+      if (p === removing) return;
+      for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y * puzzle.width + x] = i;
+    });
     return grid;
   });
+  const statuses = $derived(highlightErrors ? pieces.map((p) => pieceStatus(puzzle.clues, p)) : null);
+
+  /** Moves an element of the piece that just landed, the piece itself or one of its clues, as `landing` says. */
+  function landed(within: (placed: Rect) => boolean): Attachment<HTMLElement> {
+    return (element) => {
+      if (!landing || !within(landing.piece)) return;
+      const { motion } = landing;
+      // Only a new landing plays: zooming afterwards must not play it again.
+      const size = untrack(() => cell);
+      if (reducedMotion()) {
+        element.animate([{ opacity: 0 }, { opacity: getComputedStyle(element).opacity }], { duration: 150, easing: 'ease-out' });
+      } else if (motion === 'hop') {
+        // Up and down, then a smaller second bounce, each rise slowing and each fall speeding up.
+        const heights = [0, 0.16, 0, 0.04, 0];
+        const keyframes = heights.map((h, i) => ({
+          transform: `translateY(${-h * size}px)`,
+          offset: [0, 0.32, 0.64, 0.82, 1][i],
+          easing: i % 2 === 0 ? 'ease-out' : 'ease-in',
+        }));
+        element.animate(keyframes, { duration: 340 });
+      } else {
+        const shifts = [0, -0.08, 0.08, -0.06, 0.06, -0.03, 0];
+        element.animate(
+          shifts.map((x) => ({ transform: `translateX(${x * size}px)` })),
+          { duration: 360, easing: 'ease-in-out' },
+        );
+      }
+    };
+  }
 </script>
 
 <!-- Cells are a grid underneath; pieces, the aim, the cursor, clues and the aim's size tag are
@@ -59,19 +106,21 @@
   style:--lip-ratio={LIP}
   style:--pad={PADDING}
 >
-  {#each covered as isCovered, i (i)}
-    <div class="cell" class:covered={isCovered}></div>
+  {#each owners as owner, i (i)}
+    <div class="cell" class:covered={owner >= 0}></div>
   {/each}
 
-  {#each pieces as p (`${p.x},${p.y}`)}
+  {#each pieces as p, i (`${p.x},${p.y}`)}
     <div
       class="piece"
+      class:faded={statuses && statuses[i] !== 'correct'}
       class:removing={p === removing}
       style:--x={p.x}
       style:--y={p.y}
       style:--w={p.w}
       style:--h={p.h}
       style:--color="var(--piece-{p.color})"
+      {@attach landed((placed) => sameRect(placed, p))}
     ></div>
   {/each}
 
@@ -84,16 +133,20 @@
   {/if}
 
   {#each puzzle.clues as c (`${c.x},${c.y}`)}
+    {@const owner = owners[c.y * puzzle.width + c.x]}
+    {@const wrongSize = statuses?.[owner] === 'wrongSize'}
     <div
       class="clue"
-      class:on-piece={covered[c.y * puzzle.width + c.x]}
+      class:on-piece={owner >= 0}
       class:aimed={aim && contains(aim, c.x, c.y)}
+      class:fraction={wrongSize}
       style:--x={c.x}
       style:--y={c.y}
       style:--w="1"
       style:--h="1"
+      {@attach landed((placed) => contains(placed, c.x, c.y))}
     >
-      {c.n}
+      {wrongSize ? t('wrongSize', { area: pieces[owner].w * pieces[owner].h, clue: c.n }) : c.n}
     </div>
   {/each}
 
@@ -155,6 +208,13 @@
     background: var(--color);
     box-shadow: 0 var(--lip) 0 color-mix(in srgb, var(--color) 82%, black);
   }
+  /* With Highlight errors, a piece that breaks a rule fades and gets a dashed outline inside its edge. */
+  .piece.faded {
+    --dash-width: max(1.5px, calc(var(--c) * 0.05));
+    opacity: 0.62;
+    outline: var(--dash-width) dashed var(--dash);
+    outline-offset: calc(-1 * var(--dash-width));
+  }
   .piece.removing {
     opacity: 0.45;
   }
@@ -198,10 +258,14 @@
     font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
+  .clue.fraction {
+    font-size: calc(var(--c) * 0.36);
+  }
   .clue.aimed {
     color: var(--clue-aim);
   }
-  /* Under the aim a placed piece still shows through light, so its clue keeps the dark ink. */
+  /* Under the aim a placed piece still shows through light, so its clue keeps the dark ink. A faded
+     piece keeps it too: over the panel its colours are mid-tones, which white does not stand out on. */
   .clue.on-piece {
     color: var(--clue-on-piece);
   }

@@ -5,11 +5,15 @@
   import SettingsDialog from './ui/SettingsDialog.svelte';
   import SolvedDialog from './ui/SolvedDialog.svelte';
   import Toast from './ui/Toast.svelte';
+  import type { Landing } from './board/Board.svelte';
   import Stage from './board/Stage.svelte';
   import { Viewport } from './board/viewport.svelte';
   import { copyText } from './ui/clipboard';
+  import { vibrate } from './ui/haptics';
   import { applyPageSettings } from './ui/pageSettings';
+  import { playSound, setSound } from './ui/sound';
   import type { DifficultyId } from './core/difficulty';
+  import { feedbackFor } from './core/feedback';
   import type { GameAction } from './core/game';
   import { GENERATOR_VERSION } from './core/generator';
   import { type Identity, randomSeed, withSeed } from './core/identity';
@@ -26,6 +30,7 @@
   let settingsOpen = $state(false);
   let settings = $state.raw(storedSettings.read());
   let customSize = $state(flags.read().customSize ?? { width: 10, height: 10 });
+  let landing = $state.raw<Landing | null>(null);
   let toast = $state<string | null>(null);
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -68,26 +73,32 @@
     settings = next;
     storedSettings.write(next);
     applyPageSettings(next);
+    setSound(next.sound);
   }
 
   function onaction(action: GameAction) {
-    if (session.play(action)) resultOpen = true;
+    const before = session.game;
+    const solved = session.play(action);
+    const feedback = session.generated && feedbackFor(session.generated.puzzle, before, session.game, action, settings.highlightErrors);
+    if (feedback) {
+      playSound(feedback.cue);
+      if (settings.haptics) vibrate(feedback.cue);
+      // Pieces brought back by undo or redo do not land again.
+      landing = feedback.placed && { piece: feedback.placed, motion: feedback.cue === 'wrong' ? 'shake' : 'hop' };
+    }
+    if (solved) resultOpen = true;
   }
 
-  function open(identity: Identity) {
-    session.open(identity);
+  /** Starts another game, or the same one again: nothing from the last one stays on screen. */
+  function restart(start: () => void) {
+    start();
     resultOpen = false;
+    landing = null;
   }
 
-  function newPuzzle() {
-    session.newPuzzle();
-    resultOpen = false;
-  }
-
-  function replay() {
-    session.replay();
-    resultOpen = false;
-  }
+  const open = (identity: Identity) => restart(() => session.open(identity));
+  const newPuzzle = () => restart(() => session.newPuzzle());
+  const replay = () => restart(() => session.replay());
 
   async function share(): Promise<boolean> {
     if (!sharedLink) return false;
@@ -115,6 +126,8 @@
     {viewport}
     puzzle={session.generated?.puzzle ?? null}
     pieces={game.pieces}
+    highlightErrors={settings.highlightErrors}
+    {landing}
     locked={game.solved}
     twoClick={settings.twoClick}
     {onaction}

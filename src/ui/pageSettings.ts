@@ -13,6 +13,9 @@ function showMotion() {
 }
 reducedBySystem.addEventListener('change', showMotion);
 
+/** Whether to play short fades instead of movement. */
+export const reducedMotion = () => root.dataset.motion === 'reduced';
+
 export function applyPageSettings({ language, theme, motion: chosen }: Pick<Settings, 'language' | 'theme' | 'motion'>) {
   setLanguage(language);
   // Without data-theme the stylesheet follows the system's light or dark preference.

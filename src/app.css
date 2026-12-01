@@ -38,6 +38,8 @@
   --clue: #1f2330;
   /* The aim's see-through fill is light over a light cell and dark over a dark one. */
   --clue-aim: #2b2745;
+  /* The outline of a piece that breaks a rule. */
+  --dash: rgb(43 39 69 / 0.7);
 }
 
 /* Light values above are the base. Dark applies from the system preference unless the theme is forced to light, or when it is forced to dark. */
@@ -58,6 +60,7 @@
     --overlay: rgb(8 10 16 / 0.62);
     --clue: #ffffff;
     --clue-aim: #fff8c8;
+    --dash: rgb(30 26 52 / 0.85);
   }
 }
 :root[data-theme="dark"] {
@@ -76,6 +79,7 @@
   --overlay: rgb(8 10 16 / 0.62);
   --clue: #ffffff;
   --clue-aim: #fff8c8;
+  --dash: rgb(30 26 52 / 0.85);
 }
 
 *,

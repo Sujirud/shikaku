@@ -4,7 +4,7 @@ import { type Clue, contains, type Puzzle, type Rect } from './puzzle';
  * How a placed piece relates to the rules: exactly one clue equal to its area, no clue, one clue
  * with another area, or more than one clue.
  */
-type PieceStatus = 'correct' | 'noClue' | 'wrongSize' | 'manyClues';
+export type PieceStatus = 'correct' | 'noClue' | 'wrongSize' | 'manyClues';
 
 export function pieceStatus(clues: readonly Clue[], piece: Rect): PieceStatus {
   const inside = clues.filter((c) => contains(piece, c.x, c.y));
