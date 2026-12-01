@@ -1,4 +1,4 @@
-import type { Clue, Puzzle, Rect } from './puzzle';
+import { type Clue, contains, type Puzzle, type Rect } from './puzzle';
 
 /**
  * How a placed piece relates to the rules: exactly one clue equal to its area, no clue, one clue
@@ -6,12 +6,8 @@ import type { Clue, Puzzle, Rect } from './puzzle';
  */
 type PieceStatus = 'correct' | 'noClue' | 'wrongSize' | 'manyClues';
 
-function cluesIn(clues: readonly Clue[], r: Rect): Clue[] {
-  return clues.filter((c) => c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h);
-}
-
 export function pieceStatus(clues: readonly Clue[], piece: Rect): PieceStatus {
-  const inside = cluesIn(clues, piece);
+  const inside = clues.filter((c) => contains(piece, c.x, c.y));
   if (inside.length === 0) return 'noClue';
   if (inside.length > 1) return 'manyClues';
   return inside[0].n === piece.w * piece.h ? 'correct' : 'wrongSize';

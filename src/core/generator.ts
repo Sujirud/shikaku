@@ -1,4 +1,4 @@
-import { type Clue, type Puzzle, type Rect, sameRect } from './puzzle';
+import { type Clue, contains, type Puzzle, type Rect, sameRect } from './puzzle';
 import { generatorParams } from './params';
 import { faultLines, faultLinesMatter, partition } from './partition';
 import { type Random, seededRandom } from './random';
@@ -40,7 +40,6 @@ export function generatePuzzle(width: number, height: number, key: string): Gene
   return null;
 }
 
-const inside = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 const randomClue = (r: Rect, random: Random): Clue => ({ x: r.x + random.int(r.w), y: r.y + random.int(r.h), n: r.w * r.h });
 
 /**
@@ -74,7 +73,7 @@ function placeClues(width: number, height: number, input: Rect[], random: Random
       const own = pieces[i];
       const cells: [number, number][] = [];
       for (let y = own.y; y < own.y + own.h; y++)
-        for (let x = own.x; x < own.x + own.w; x++) if (!inside(other[i], x, y)) cells.push([x, y]);
+        for (let x = own.x; x < own.x + own.w; x++) if (!contains(other[i], x, y)) cells.push([x, y]);
       const [x, y] = cells[random.int(cells.length)];
       clues[i] = { x, y, n: own.w * own.h };
       continue;
@@ -88,7 +87,7 @@ function placeClues(width: number, height: number, input: Rect[], random: Random
       ? [{ x: r.x, y: r.y, w: k, h: r.h }, { x: r.x + k, y: r.y, w: r.w - k, h: r.h }]
       : [{ x: r.x, y: r.y, w: r.w, h: k }, { x: r.x, y: r.y + k, w: r.w, h: r.h - k }];
     const c = clues[i];
-    const halfClues = halves.map((half) => (inside(half, c.x, c.y) ? { x: c.x, y: c.y, n: half.w * half.h } : randomClue(half, random)));
+    const halfClues = halves.map((half) => (contains(half, c.x, c.y) ? { x: c.x, y: c.y, n: half.w * half.h } : randomClue(half, random)));
     pieces.splice(i, 1, ...halves);
     clues.splice(i, 1, ...halfClues);
   }
