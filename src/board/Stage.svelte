@@ -1,9 +1,10 @@
 <script lang="ts">
   import Board from './Board.svelte';
+  import { type Aim, outcome, type PointerInput, rectBetween, step } from './drawing';
   import { cellAt, fitCellSize } from './geometry';
   import { chooseColor, colorChoices } from '../core/colors';
-  import type { GameAction, Piece, PieceAction } from '../core/game';
-  import { contains, type Puzzle, type Rect } from '../core/puzzle';
+  import type { GameAction, Piece } from '../core/game';
+  import type { Puzzle } from '../core/puzzle';
 
   let {
     puzzle,
@@ -18,95 +19,66 @@
     onaction: (action: GameAction) => void;
   } = $props();
 
-  type Cell = { x: number; y: number };
-  type Aim = {
-    pointerId: number;
-    start: Cell;
-    end: Cell;
-    /** The pointer has entered a cell other than the start: releasing places a rectangle, not a tap. */
-    dragged: boolean;
-    color: number;
-  };
-
   let stageWidth = $state(0);
   let stageHeight = $state(0);
   let boardElement = $state<HTMLElement>();
   let aim = $state<Aim | null>(null);
+  /** The colour the aimed piece will get. */
+  let color = $state(0);
 
   const cell = $derived(fitCellSize(puzzle.width, puzzle.height, stageWidth, stageHeight));
-  const pending = $derived(aim && outcome(aim));
+  const pending = $derived(aim && outcome(aim, color, pieces));
 
   const randomInt = (n: number) => Math.floor(Math.random() * n);
 
-  function between(a: Cell, b: Cell): Rect {
-    const x = Math.min(a.x, b.x);
-    const y = Math.min(a.y, b.y);
-    return { x, y, w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 };
+  function handle(input: PointerInput) {
+    const next = step(aim, input);
+    if (next.erase) onaction({ type: 'remove', ...next.erase });
+    if (next.released) {
+      recolor(next.released);
+      onaction(outcome(next.released, color, pieces));
+    }
+    if (next.aim) recolor(next.aim);
+    aim = next.aim;
   }
 
-  /** What releasing now would do: a tap on a piece removes it, anything else places the aimed rectangle. */
-  function outcome(a: Aim): PieceAction {
-    if (!a.dragged && pieces.some((p) => contains(p, a.start.x, a.start.y))) return { type: 'remove', ...a.start };
-    return { type: 'place', piece: { ...between(a.start, a.end), color: a.color } };
+  // Re-checked whenever the rectangle changes, but the colour only changes when the rule rules it
+  // out, so the outline does not flicker; a new press draws afresh.
+  function recolor(next: Aim) {
+    if (next === aim) return;
+    const keep = aim !== null && next.start === aim.start;
+    color = chooseColor(colorChoices(pieces, rectBetween(next.start, next.end)), keep ? color : null, randomInt);
   }
 
-  function boardBox() {
-    return boardElement!.getBoundingClientRect();
-  }
-
-  function cellUnder(e: PointerEvent, box = boardBox()): Cell {
+  function cellUnder(e: PointerEvent, box = boardElement!.getBoundingClientRect()) {
     return cellAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height, puzzle.width, puzzle.height);
   }
 
-  function follow(e: PointerEvent, current: Aim): Aim {
-    const end = cellUnder(e);
-    if (end.x === current.end.x && end.y === current.end.y) return current;
-    const dragged = current.dragged || end.x !== current.start.x || end.y !== current.start.y;
-    // Re-checked as the rectangle changes, but the colour only changes when the rule rules it out.
-    const color = chooseColor(colorChoices(pieces, between(current.start, end)), current.color, randomInt);
-    return { ...current, end, dragged, color };
-  }
-
   function onpointerdown(e: PointerEvent) {
-    if (aim) {
-      // Another finger or button while drawing: drop the drawing rather than guess.
-      if (e.pointerId !== aim.pointerId) aim = null;
-      return;
-    }
     if (locked || !boardElement) return;
-    const box = boardBox();
+    const box = boardElement.getBoundingClientRect();
     const onBoard = e.clientX >= box.left && e.clientX < box.right && e.clientY >= box.top && e.clientY < box.bottom;
-    if (!onBoard) return;
-    const start = cellUnder(e, box);
-    if (e.button === 2) {
-      onaction({ type: 'remove', ...start });
-      return;
-    }
-    if (e.button !== 0 || !e.isPrimary) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    const color = chooseColor(colorChoices(pieces, between(start, start)), null, randomInt);
-    aim = { pointerId: e.pointerId, start, end: start, dragged: false, color };
+    const before = aim;
+    handle({ type: 'down', pointerId: e.pointerId, cell: cellUnder(e, box), onBoard, button: e.button, isPrimary: e.isPrimary });
+    if (aim && aim !== before) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
 
   function onpointermove(e: PointerEvent) {
-    if (aim && e.pointerId === aim.pointerId) aim = follow(e, aim);
+    if (aim) handle({ type: 'move', pointerId: e.pointerId, cell: cellUnder(e) });
   }
 
   function onpointerup(e: PointerEvent) {
-    if (!aim || e.pointerId !== aim.pointerId) return;
-    const released = follow(e, aim);
-    aim = null;
-    onaction(outcome(released));
+    if (aim) handle({ type: 'up', pointerId: e.pointerId, cell: cellUnder(e) });
   }
 
   function cancel(e: PointerEvent) {
-    if (aim && e.pointerId === aim.pointerId) aim = null;
+    if (aim && e.pointerId === aim.pointerId) handle({ type: 'cancel' });
   }
 </script>
 
 <svelte:window
   onkeydown={(e) => {
-    if (e.key === 'Escape' && aim) aim = null;
+    if (e.key === 'Escape' && aim) handle({ type: 'cancel' });
   }}
 />
 

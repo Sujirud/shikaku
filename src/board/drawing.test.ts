@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { type Aim, type Cell, outcome, type PointerInput, step } from './drawing';
+import type { Piece } from '../core/game';
+
+const cell = (x: number, y: number): Cell => ({ x, y });
+const down = (x: number, y: number, extra: Partial<Extract<PointerInput, { type: 'down' }>> = {}): PointerInput => ({
+  type: 'down', pointerId: 1, cell: cell(x, y), onBoard: true, button: 0, isPrimary: true, ...extra,
+});
+const move = (x: number, y: number, pointerId = 1): PointerInput => ({ type: 'move', pointerId, cell: cell(x, y) });
+const up = (x: number, y: number, pointerId = 1): PointerInput => ({ type: 'up', pointerId, cell: cell(x, y) });
+
+/** Feeds events in order and collects what each release and secondary click did. */
+function run(inputs: PointerInput[], pieces: Piece[] = []) {
+  let aim: Aim | null = null;
+  const done: string[] = [];
+  for (const input of inputs) {
+    const next = step(aim, input);
+    if (next.erase) done.push(`erase ${next.erase.x},${next.erase.y}`);
+    if (next.released) {
+      const action = outcome(next.released, 3, pieces);
+      done.push(action.type === 'remove' ? `remove ${action.x},${action.y}` : `place ${Object.values(action.piece).join(',')}`);
+    }
+    aim = next.aim;
+  }
+  return { aim, done };
+}
+
+const piece: Piece = { x: 2, y: 2, w: 2, h: 1, color: 0 };
+
+describe('drawing on the board', () => {
+  it('places a 1×1 piece for a tap on an empty cell, even if the pointer wobbles inside it', () => {
+    expect(run([down(1, 1), move(1, 1), up(1, 1)]).done).toEqual(['place 1,1,1,1,3']);
+  });
+
+  it('removes the piece under a tap', () => {
+    expect(run([down(3, 2), up(3, 2)], [piece]).done).toEqual(['remove 3,2']);
+  });
+
+  it('places the rectangle between the start and the release for a drag', () => {
+    expect(run([down(3, 1), move(2, 2), move(1, 3), up(1, 4)], [piece]).done).toEqual(['place 1,1,3,4,3']);
+  });
+
+  it('places a 1×1 piece, over any piece there, for a drag that comes back to its start', () => {
+    expect(run([down(2, 2), move(3, 2), move(2, 2), up(2, 2)], [piece]).done).toEqual(['place 2,2,1,1,3']);
+  });
+
+  it('removes the piece under a secondary click and draws nothing', () => {
+    expect(run([down(3, 2, { button: 2 }), up(3, 2)], [piece])).toEqual({ aim: null, done: ['erase 3,2'] });
+  });
+
+  it('ignores presses off the board and other buttons', () => {
+    expect(run([down(0, 0, { onBoard: false }), up(0, 0)]).done).toEqual([]);
+    expect(run([down(0, 0, { button: 1 }), up(0, 0)]).done).toEqual([]);
+  });
+
+  it('drops the drawing when it is interrupted or a second pointer comes down', () => {
+    expect(run([down(0, 0), move(2, 2), { type: 'cancel' }, up(2, 2)]).done).toEqual([]);
+    expect(run([down(0, 0), move(2, 2), down(4, 4, { pointerId: 2, isPrimary: false }), up(2, 2)]).done).toEqual([]);
+  });
+
+  it('follows only the pointer that started the drawing', () => {
+    expect(run([down(0, 0), move(4, 4, 2), up(4, 4, 2), up(1, 0)]).done).toEqual(['place 0,0,2,1,3']);
+  });
+});
