@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Aim, type Cell, outcome, type PointerInput, step } from './drawing';
+import { type Aim, type Cell, keyboardAim, outcome, type PointerInput, step } from './drawing';
 import type { Piece } from '../core/game';
 
 const cell = (x: number, y: number): Cell => ({ x, y });
@@ -78,5 +78,16 @@ describe('drawing on the board', () => {
 
   it('finishes a press whose release was missed when the same pointer presses again, then draws the new press', () => {
     expect(run([down(0, 0), move(1, 0), down(3, 3), up(3, 3)]).done).toEqual(['place 0,0,2,1,3', 'place 3,3,1,1,3']);
+  });
+});
+
+describe('drawing with the keyboard', () => {
+  it('places the rectangle from the start to the cursor', () => {
+    expect(outcome(keyboardAim(cell(1, 1), cell(3, 2)), 3, [piece])).toEqual({ type: 'place', piece: { x: 1, y: 1, w: 3, h: 2, color: 3 } });
+  });
+
+  it('taps when it ends on the start cell: a 1×1 piece on an empty cell, removal on a piece', () => {
+    expect(outcome(keyboardAim(cell(0, 0), cell(0, 0)), 3, [piece])).toEqual({ type: 'place', piece: { x: 0, y: 0, w: 1, h: 1, color: 3 } });
+    expect(outcome(keyboardAim(cell(3, 2), cell(3, 2)), 3, [piece])).toEqual({ type: 'remove', x: 3, y: 2 });
   });
 });

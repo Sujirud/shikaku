@@ -40,6 +40,17 @@ type Step = {
 
 const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
 
+/** The pointer id of an aim drawn with the keyboard, which no real pointer has. */
+export const KEYBOARD = -1;
+
+/**
+ * An aim drawn with the keyboard, from the cell where it started to the cursor. Unlike a drag,
+ * ending on the start cell is a tap: Space on a piece removes it, wherever the cursor went between.
+ */
+export function keyboardAim(start: Cell, end: Cell): Aim {
+  return { pointerId: KEYBOARD, start, end, dragged: !sameCell(start, end), lifted: false };
+}
+
 export function rectBetween(a: Cell, b: Cell): Rect {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 };
 }

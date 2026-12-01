@@ -1,5 +1,5 @@
 import { FIT_MARGIN } from './geometry';
-import { edgePan, FITTED, type Frame, layout, panBy, pinchView, type Spread, type View, zoomAt, zoomSteps } from './view';
+import { edgePan, FITTED, type Frame, layout, nextZoomStep, panBy, pinchView, revealCell, type Spread, type View, zoomAt, zoomSteps } from './view';
 
 /** How long a zoom gesture must rest before the board is redrawn at its new size; until then it is scaled, which is fast but soft. */
 const SETTLE_MS = 150;
@@ -75,9 +75,23 @@ export class Viewport {
     this.#settle = setTimeout(() => (this.#gestureFrom = null), SETTLE_MS);
   }
 
-  /** Zooms around the middle of the stage, as the zoom menu does. */
+  /**
+   * Zooms to a step of the zoom menu. 100% is the fitted size, so it shows the whole board centred;
+   * other steps keep the middle of the stage in place.
+   */
   zoomTo(zoom: number) {
-    if (this.frame) this.#view = zoomAt(this.#view, this.frame, zoom, this.width / 2, this.height / 2);
+    if (!this.frame) return;
+    this.#view = zoom === 1 ? FITTED : zoomAt(this.#view, this.frame, zoom, this.width / 2, this.height / 2);
+  }
+
+  /** The zoom menu's next step from the current zoom (see `nextZoomStep`). */
+  nextStep(direction: 1 | -1): number | null {
+    return nextZoomStep(this.steps, this.zoom, direction);
+  }
+
+  /** Moves the board to show a cell (see `revealCell`). */
+  reveal(col: number, row: number) {
+    if (this.frame) this.#view = revealCell(this.#view, this.frame, col, row);
   }
 
   /** Moves the board for an aim near the stage's edge (see `edgePan`); tells whether it moved. */

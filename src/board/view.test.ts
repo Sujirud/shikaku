@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FIT_MARGIN, fitCellSize } from './geometry';
-import { edgePan, FITTED, type Frame, layout, panBy, pinchView, type View, zoomAt, zoomLimits, zoomSteps } from './view';
+import { cellCentre, FIT_MARGIN, fitCellSize } from './geometry';
+import { edgePan, FITTED, type Frame, layout, nextZoomStep, panBy, pinchView, revealCell, type View, zoomAt, zoomLimits, zoomSteps } from './view';
 
 // A 10×10 board in an 800×600 area: limited by the height, so it fits 16px from the top and bottom
 // with cells of about 48px.
@@ -21,6 +21,17 @@ describe('zoom', () => {
     expect(zoomLimits({ width: 1600, height: 1200, cols: 5, rows: 5 }).max).toBe(1);
     expect(zoomSteps({ width: 1600, height: 1200, cols: 5, rows: 5 })).toEqual([0.5, 0.75, 1]);
     expect(zoomSteps({ width: 400, height: 400, cols: 36, rows: 36 })).toEqual([0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]);
+  });
+
+  it('steps to the next menu choice up or down, from a step or from between two', () => {
+    const steps = [0.5, 0.75, 1, 1.5, 2];
+    expect(nextZoomStep(steps, 1, 1)).toBe(1.5);
+    expect(nextZoomStep(steps, 1.37, 1)).toBe(1.5);
+    expect(nextZoomStep(steps, 1.37, -1)).toBe(1);
+    expect(nextZoomStep(steps, 1.502, -1)).toBe(1);
+    expect(nextZoomStep(steps, 2.02, 1)).toBeNull();
+    expect(nextZoomStep(steps, 2.02, -1)).toBe(2);
+    expect(nextZoomStep(steps, 0.5, -1)).toBeNull();
   });
 
   it('opens with the whole board fitted and centred', () => {
@@ -103,6 +114,28 @@ describe('pinching with two fingers', () => {
   it('stays within the zoom limits however far the fingers spread', () => {
     expect(layout(pinchView(FITTED, frame, { x: 400, y: 300, distance: 10 }, { x: 400, y: 300, distance: 500 }), frame).cell).toBeCloseTo(96);
     expect(layout(pinchView(FITTED, frame, { x: 400, y: 300, distance: 500 }, { x: 400, y: 300, distance: 10 }), frame).zoom).toBe(0.5);
+  });
+});
+
+describe('keeping a cell in view', () => {
+  const zoomed = zoomAt(FITTED, frame, 2, 400, 300);
+
+  /** The cell's edges in the area. */
+  function cellBox(view: View, col: number, row: number) {
+    const l = layout(view, frame);
+    const c = cellCentre(col, row, l.width, frame.cols);
+    return { left: l.x + c.x - l.cell / 2, right: l.x + c.x + l.cell / 2, top: l.y + c.y - l.cell / 2, bottom: l.y + c.y + l.cell / 2 };
+  }
+
+  it('leaves the view as it is for a cell already in view', () => {
+    expect(revealCell(zoomed, frame, 5, 5)).toBe(zoomed);
+  });
+
+  it('moves the board just enough to show a cell beyond an edge, with a margin', () => {
+    expect(cellBox(zoomed, 0, 9).left).toBeLessThan(0);
+    const box = cellBox(revealCell(zoomed, frame, 0, 9), 0, 9);
+    expect(box.left).toBeCloseTo(FIT_MARGIN);
+    expect(box.bottom).toBeCloseTo(600 - FIT_MARGIN);
   });
 });
 

@@ -4,7 +4,7 @@ import { appUrl, watch } from './app';
 test('opens the puzzle a link names and keeps the address bar on the puzzle being played', async ({ page }) => {
   const seen = watch(page);
   await page.goto(`${appUrl}?w=7&h=5&s=abc&v=1`);
-  const board = page.getByRole('group', { name: /Puzzle board/ });
+  const board = page.getByRole('application', { name: /Puzzle board/ });
   await expect(board).toHaveAccessibleName('Puzzle board, 7 by 5');
 
   await page.getByRole('button', { name: 'New Puzzle', exact: true }).click();
@@ -30,13 +30,13 @@ test('shares a web link to the puzzle even from a copy opened from disk', async 
   });
   await page.goto(`${appUrl}?d=medium&s=k3j9x2`);
   await page.getByRole('button', { name: 'Share', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Link copied');
+  await expect(page.getByRole('status').filter({ hasText: 'Link copied' })).toHaveCount(1);
   const [copied] = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);
   expect(copied).toMatch(/^https:\/\/[^?]+\?d=medium&s=k3j9x2&v=1$/);
 });
 
 test('tells the player when a link comes from another version of the generator', async ({ page }) => {
   await page.goto(`${appUrl}?d=easy&s=abc&v=999`);
-  await expect(page.getByRole('status')).toContainText('another version');
-  await expect(page.getByRole('group', { name: /Puzzle board/ })).toHaveAccessibleName('Puzzle board, 5 by 5');
+  await expect(page.getByRole('status').filter({ hasText: 'another version' })).toHaveCount(1);
+  await expect(page.getByRole('application', { name: /Puzzle board/ })).toHaveAccessibleName('Puzzle board, 5 by 5');
 });

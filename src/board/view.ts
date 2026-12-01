@@ -1,7 +1,7 @@
 // Where the board sits in its area and how far it is zoomed, kept apart from the DOM so the limits
 // can be tested.
 
-import { FIT_MARGIN, fitCellSize, spanX, spanY } from './geometry';
+import { cellCentre, FIT_MARGIN, fitCellSize, spanX, spanY } from './geometry';
 
 /**
  * The player's view of the board. The zoom is relative to the fitted size, so 1 is "100%" at any
@@ -47,6 +47,15 @@ export function zoomSteps(frame: Frame): number[] {
 }
 
 /**
+ * The zoom menu's next step above (`direction` 1) or below (-1) the zoom, or null past the last
+ * one. A zoom that rounds to a step, as after a pinch, counts as on it.
+ */
+export function nextZoomStep(steps: number[], zoom: number, direction: 1 | -1): number | null {
+  const next = direction > 0 ? steps.find((step) => step > zoom + 0.005) : steps.filter((step) => step < zoom - 0.005).at(-1);
+  return next ?? null;
+}
+
+/**
  * Keeps the board's leading edge where some of the board stays in view: a board smaller than the
  * area may go up to the overscroll past either edge, and a larger one may show at most that much
  * space beyond its own edges.
@@ -87,6 +96,20 @@ export function zoomAt(view: View, frame: Frame, zoom: number, px: number, py: n
   const x = px - ((px - before.x) / before.width) * after.width;
   const y = py - ((py - before.y) / before.height) * after.height;
   return viewAt(after, frame, x, y);
+}
+
+/**
+ * Moves the board as little as needed to show a cell with a fitted board's margin around it, so a
+ * keyboard cursor stays on the screen. A cell already in view leaves the view as it is.
+ */
+export function revealCell(view: View, frame: Frame, col: number, row: number): View {
+  const now = layout(view, frame);
+  const centre = cellCentre(col, row, now.width, frame.cols);
+  const reach = now.cell / 2 + FIT_MARGIN;
+  const shift = (at: number, area: number) => (at - reach < 0 ? reach - at : at + reach > area ? area - at - reach : 0);
+  const dx = shift(now.x + centre.x, frame.width);
+  const dy = shift(now.y + centre.y, frame.height);
+  return dx === 0 && dy === 0 ? view : panBy(view, frame, dx, dy);
 }
 
 /** Two fingers on the screen: their midpoint in the area and the distance between them. */

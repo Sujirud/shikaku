@@ -1,7 +1,9 @@
 <script lang="ts">
+  import type { HTMLAttributes } from 'svelte/elements';
   import type { Piece, PieceAction } from '../core/game';
   import { contains, type Puzzle } from '../core/puzzle';
   import { t } from '../i18n/index.svelte';
+  import type { Cell } from './drawing';
   import { GAP, LIP, PADDING } from './geometry';
   import SizeTag from './SizeTag.svelte';
 
@@ -10,7 +12,9 @@
     pieces,
     pending,
     sizeTag,
+    cursor,
     cell,
+    ...keys
   }: {
     puzzle: Puzzle;
     pieces: Piece[];
@@ -18,8 +22,10 @@
     pending: PieceAction | null;
     /** Shows the aim's size in the middle of its rectangle; off while a finger covers that spot. */
     sizeTag: boolean;
+    /** The keyboard's cell, shown while the board is used from the keyboard. */
+    cursor: Cell | null;
     cell: number;
-  } = $props();
+  } & Pick<HTMLAttributes<HTMLDivElement>, 'onkeydown' | 'onkeyup' | 'onfocus' | 'onblur'> = $props();
 
   const aim = $derived(pending?.type === 'place' ? pending.piece : null);
   // A piece about to be removed fades over the empty cells it will leave behind.
@@ -35,12 +41,18 @@
   });
 </script>
 
-<!-- Cells are a grid underneath; pieces, the aim, clues and the aim's size tag are absolutely
-     positioned layers on top, all measured in cells so zooming only changes --c. -->
+<!-- Cells are a grid underneath; pieces, the aim, the cursor, clues and the aim's size tag are
+     absolutely positioned layers on top, all measured in cells so zooming only changes --c. The
+     board is one focusable control and the stage handles its keys; ARIA's application role tells
+     screen readers to pass the keys on, though Svelte does not count it as interactive. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
   class="board"
-  role="group"
+  role="application"
+  tabindex="0"
   aria-label={t('board', { width: puzzle.width, height: puzzle.height })}
+  aria-describedby="board-help"
+  {...keys}
   style:--c="{cell}px"
   style:--cols={puzzle.width}
   style:--gap={GAP}
@@ -67,6 +79,10 @@
     <div class="aim" style:--x={aim.x} style:--y={aim.y} style:--w={aim.w} style:--h={aim.h} style:--color="var(--piece-{aim.color})"></div>
   {/if}
 
+  {#if cursor}
+    <div class="cursor" style:--x={cursor.x} style:--y={cursor.y} style:--w="1" style:--h="1"></div>
+  {/if}
+
   {#each puzzle.clues as c (`${c.x},${c.y}`)}
     <div
       class="clue"
@@ -87,6 +103,7 @@
     </div>
   {/if}
 </div>
+<p id="board-help" hidden>{t('boardHelp')}</p>
 
 <style>
   /* Every length is a share of the cell size --c, so the board keeps its look at any size. Rows are
@@ -122,6 +139,7 @@
   /* Placed in cells: --x, --y is the top-left cell, --w × --h the size. */
   .piece,
   .aim,
+  .cursor,
   .clue,
   .tag {
     position: absolute;
@@ -141,17 +159,33 @@
     opacity: 0.45;
   }
 
-  /* A thick outline just outside the rectangle, over a see-through fill. It keeps a minimum
-     thickness so it still shows on the smallest cells. */
-  .aim {
-    --border: max(1.5px, calc(var(--c) * 0.05));
-    --out: calc(var(--border) + var(--c) * 0.01);
+  /* A thick outline just outside the cells it surrounds, --out beyond their edges. It keeps a
+     minimum thickness so it still shows on the smallest cells. */
+  .aim,
+  .cursor {
     margin: calc(-1 * var(--out));
     width: calc(var(--w) * var(--pitch-x) - var(--c) * var(--gap) + 2 * var(--out));
     height: calc(var(--h) * var(--pitch-y) - var(--c) * var(--gap) - var(--lip) + 2 * var(--out));
     border: var(--border) solid var(--color);
     border-radius: calc(var(--piece-radius) + var(--out));
+  }
+  /* The aim's outline is in the colour it will draw, over a see-through fill. */
+  .aim {
+    --border: max(1.5px, calc(var(--c) * 0.05));
+    --out: calc(var(--border) + var(--c) * 0.01);
     background: color-mix(in srgb, var(--color) 45%, transparent) padding-box;
+  }
+
+  /* A focus-coloured ring a little further out than the aim's, so it shows on the aim's edge too.
+     It is the board's focus indicator, so the board itself draws no outline. */
+  .cursor {
+    --border: max(2px, calc(var(--c) * 0.06));
+    --out: calc(var(--border) + var(--c) * 0.05);
+    --color: var(--focus);
+    pointer-events: none;
+  }
+  .board:focus-visible {
+    outline: none;
   }
 
   .clue {

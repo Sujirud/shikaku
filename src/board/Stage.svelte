@@ -2,13 +2,15 @@
   import { on } from 'svelte/events';
   import Board from './Board.svelte';
   import SizeTag from './SizeTag.svelte';
-  import { type Aim, outcome, type PointerInput, rectBetween, step } from './drawing';
+  import { type Aim, type Cell, KEYBOARD, keyboardAim, outcome, type PointerInput, rectBetween, step } from './drawing';
   import { cellAt } from './geometry';
+  import { boardKey, shortcut } from './keyboard';
   import { type Spread, type View, wheelZoom } from './view';
   import type { Viewport } from './viewport.svelte';
   import { chooseColor, colorChoices } from '../core/colors';
   import type { GameAction, Piece } from '../core/game';
-  import type { Puzzle } from '../core/puzzle';
+  import { contains, type Puzzle } from '../core/puzzle';
+  import { t } from '../i18n/index.svelte';
   import type { Snippet } from 'svelte';
 
   let {
@@ -58,6 +60,15 @@
   const touches = new Map<number, Point>();
   /** Two fingers zooming and moving the board together: which, and the view and their spread when they came down. */
   let pinch: { ids: [number, number]; start: View; from: Spread } | null = null;
+  /** The keyboard's cell; every new puzzle starts it in the top-left corner. */
+  let cursor = $derived.by((): Cell => {
+    void puzzle;
+    return { x: 0, y: 0 };
+  });
+  /** The cursor shows while the board is used from the keyboard. */
+  let showCursor = $state(false);
+  /** Space went down on the board and no press has moved the board since, so its release draws. */
+  let spaceTap = false;
 
   // Whole pixels keep the board's edges and text sharp. Hit-testing reads this box rather than the
   // DOM, which catches up only after the board moves, while the aim must follow at once.
@@ -65,7 +76,20 @@
     viewport.layout && { ...viewport.layout, x: Math.round(viewport.layout.x), y: Math.round(viewport.layout.y) },
   );
   const pending = $derived(aim && outcome(aim, color, pieces));
-  const aiming = $derived(aim !== null && !aim.lifted);
+  /** A pointer is aiming: the aim follows it as the board moves, and near an edge the board moves. */
+  const aiming = $derived(aim !== null && !aim.lifted && aim.pointerId !== KEYBOARD);
+  // What a screen reader hears about the cursor's cell while the board is used from the keyboard.
+  const announcement = $derived.by(() => {
+    if (!showCursor || !puzzle) return '';
+    const { x, y } = cursor;
+    let text = t('cellPosition', { row: y + 1, column: x + 1 });
+    const clue = puzzle.clues.find((c) => c.x === x && c.y === y);
+    if (clue) text += t('cellClue', { n: clue.n });
+    const piece = pieces.find((p) => contains(p, x, y));
+    if (pending?.type === 'place') text += t('cellAim', { width: pending.piece.w, height: pending.piece.h });
+    else if (piece) text += t('cellPiece', { width: piece.w, height: piece.h });
+    return text;
+  });
 
   const randomInt = (n: number) => Math.floor(Math.random() * n);
 
@@ -115,8 +139,13 @@
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       stage!.setPointerCapture(e.pointerId);
     }
+    // A press while Space is down moves the board, so the release of Space draws nothing.
+    spaceTap = false;
+    showCursor = false;
     // Fingers beyond the two that pinch take no part.
     if (!puzzle || !box || pinch) return;
+    // A pointer takes over from a rectangle the keyboard left unfinished.
+    if (aim?.pointerId === KEYBOARD) aim = null;
     // One press moves the board at a time, but a second finger turns it into a pinch. The same
     // pointer pressing again was released unseen.
     if (moving && moving.pointerId !== e.pointerId && touches.size < 2) return;
@@ -125,6 +154,8 @@
     const onBoard = p.x >= box.x && p.x < box.x + box.width && p.y >= box.y && p.y < box.y + box.height;
     // Space turns any press into moving the board, and a solved board takes no changes.
     const edits = onBoard && !spaceHeld && !locked;
+    // The keyboard carries on from the last cell pressed.
+    if (onBoard && !spaceHeld) cursor = cellUnder(p);
     const before = aim;
     // A second pointer drops the drawing of the first.
     handle({ type: 'down', pointerId: e.pointerId, cell: cellUnder(p), edits, button: e.button, isPrimary: e.isPrimary });
@@ -186,6 +217,66 @@
     if (aim) handle({ type: 'captureLost', pointerId: e.pointerId });
   }
 
+  /** Moves the cursor, stretching a rectangle drawn from the keyboard with it, and keeps it in view. */
+  function moveCursor(dx: number, dy: number) {
+    cursor = { x: Math.min(puzzle!.width - 1, Math.max(0, cursor.x + dx)), y: Math.min(puzzle!.height - 1, Math.max(0, cursor.y + dy)) };
+    if (aim?.pointerId === KEYBOARD) setAim(keyboardAim(aim.start, cursor));
+    viewport.reveal(cursor.x, cursor.y);
+  }
+
+  /** Space or Enter: starts a rectangle at the cursor, or places the one started. */
+  function confirm() {
+    if (locked) return;
+    if (!aim) {
+      fingerAim = false;
+      setAim(keyboardAim(cursor, cursor));
+    } else if (aim.pointerId === KEYBOARD) {
+      const done = aim;
+      aim = null;
+      onaction(outcome(done, color, pieces));
+    }
+  }
+
+  function setAim(next: Aim) {
+    recolor(next);
+    aim = next;
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    // Space draws on release, once it is clear it is not held to move the board with the mouse.
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) spaceTap = true;
+      return;
+    }
+    const key = boardKey(e);
+    if (!key) return;
+    e.preventDefault();
+    showCursor = true;
+    if (key.type === 'move') moveCursor(key.dx, key.dy);
+    else if (key.type === 'confirm') confirm();
+    else onaction({ type: 'remove', ...cursor });
+  }
+
+  function onkeyup(e: KeyboardEvent) {
+    if (e.key !== ' ' || !spaceTap) return;
+    spaceTap = false;
+    showCursor = true;
+    confirm();
+  }
+
+  /** Undo, redo and zoom from anywhere outside text fields and dialogs. */
+  function onShortcut(e: KeyboardEvent) {
+    const command = shortcut(e);
+    if (!command) return;
+    e.preventDefault();
+    if (command === 'undo' || command === 'redo') return onaction({ type: command });
+    const zoom = command === 'zoomFit' ? 1 : viewport.nextStep(command === 'zoomIn' ? 1 : -1);
+    if (zoom === null) return;
+    viewport.zoomTo(zoom);
+    if (showCursor) viewport.reveal(cursor.x, cursor.y);
+  }
+
   // Scrolling moves the board; with Ctrl or ⌘, which is also how Chrome and Firefox report a
   // trackpad pinch, it zooms around the pointer.
   function onwheel(e: WheelEvent) {
@@ -237,13 +328,17 @@
     return () => cancelAnimationFrame(frame);
   });
 
-  const typing = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+  // Keys typed into a field, or pressed in a dialog over the board, are not meant for the board.
+  const elsewhere = (target: EventTarget | null) =>
+    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof Element && target.closest('dialog') !== null);
 </script>
 
 <svelte:window
   onkeydown={(e) => {
     if (e.key === 'Escape' && aim) handle({ type: 'escape' });
-    if (e.key === ' ' && !typing(e.target)) spaceHeld = true;
+    if (elsewhere(e.target)) return;
+    if (e.key === ' ') spaceHeld = true;
+    onShortcut(e);
   }}
   onkeyup={(e) => {
     if (e.key === ' ') spaceHeld = false;
@@ -270,7 +365,21 @@
   {#if puzzle}
     {#if box && viewport.drawnCell}
       <div class="view" style:transform="translate({box.x}px, {box.y}px) scale({box.cell / viewport.drawnCell})">
-        <Board {puzzle} {pieces} {pending} sizeTag={!fingerAim} cell={viewport.drawnCell} />
+        <Board
+          {puzzle}
+          {pieces}
+          {pending}
+          sizeTag={!fingerAim}
+          cursor={showCursor ? cursor : null}
+          cell={viewport.drawnCell}
+          {onkeydown}
+          {onkeyup}
+          onfocus={(e) => (showCursor = e.currentTarget.matches(':focus-visible'))}
+          onblur={() => {
+            showCursor = false;
+            spaceTap = false;
+          }}
+        />
       </div>
       {#if fingerAim && pending?.type === 'place'}
         <div
@@ -285,6 +394,7 @@
         </div>
       {/if}
     {/if}
+    <p class="announce" role="status">{announcement}</p>
   {:else}
     {@render children?.()}
   {/if}
@@ -297,7 +407,8 @@
     min-height: 0;
     display: grid;
     place-items: center;
-    overflow: hidden;
+    /* Clipped without being a scroll container, so focusing the board never scrolls it aside. */
+    overflow: clip;
   }
   .stage.grab {
     cursor: grab;
@@ -314,6 +425,16 @@
     left: 0;
     transform-origin: 0 0;
     will-change: transform;
+  }
+
+  .announce {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* Centred above the point it is placed at. Placed on the screen rather than in the stage, so a

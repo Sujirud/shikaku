@@ -10,6 +10,7 @@ Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 - Drag across the cells to draw a rectangle. A tap on an empty cell draws a 1×1 piece; a tap or a right-click on a piece removes it. Drawing over pieces replaces them.
 - Every puzzle has exactly one solution. Undo, Redo, Clear and Replay are in the bottom bar.
 - Each puzzle opens with the whole board in view (100%). Zoom with Ctrl/⌘ + scroll, a trackpad pinch or the zoom menu in the bottom bar; move the board by scrolling, or by dragging the empty space around it, with the middle mouse button, or with Space held. While you draw near the edge of the screen, the board moves to bring in the part that is out of view.
+- With the keyboard, Tab to the board and move the cursor with the arrow keys. Space or Enter starts a rectangle at the cursor, the arrows stretch it and Space or Enter places it; ending on the cell where it started works like a tap. Delete removes the piece under the cursor and Esc cancels. Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z or Ctrl+Y redoes, + and - zoom, and 0 shows the whole board.
 - On a touch screen, draw with one finger; the size of the rectangle shows above your finger. Pinch with two fingers to zoom and move the board together, or drag the empty space around the board with one finger. A second finger while drawing cancels the drawing.
 - The address bar always names the puzzle being played, and Share copies a link that opens the same puzzle for anyone. The ^ next to New Puzzle shows the puzzle's seed and plays any seed you type.
 
