@@ -34,6 +34,7 @@
   --text: #1f2330;
   --muted: #5d6475;
   --focus: #2f7ea3;
+  --overlay: rgb(40 46 60 / 0.35);
   --clue: #1f2330;
   /* The aim's see-through fill is light over a light cell and dark over a dark one. */
   --clue-aim: #2b2745;
@@ -54,6 +55,7 @@
     --text: #eef0f5;
     --muted: #a3a9ba;
     --focus: #6cc4ea;
+    --overlay: rgb(8 10 16 / 0.62);
     --clue: #ffffff;
     --clue-aim: #fff8c8;
   }
@@ -71,6 +73,7 @@
   --text: #eef0f5;
   --muted: #a3a9ba;
   --focus: #6cc4ea;
+  --overlay: rgb(8 10 16 / 0.62);
   --clue: #ffffff;
   --clue-aim: #fff8c8;
 }

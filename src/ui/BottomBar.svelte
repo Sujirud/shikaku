@@ -4,23 +4,43 @@
   import { t } from '../i18n/index.svelte';
   import type { MessageKey } from '../i18n/index.svelte';
 
-  let { zoom }: { zoom: number } = $props();
+  let {
+    zoom,
+    canUndo,
+    canRedo,
+    canClear,
+    onnew,
+    onreplay,
+    onundo,
+    onredo,
+    onclear,
+  }: {
+    zoom: number;
+    canUndo: boolean;
+    canRedo: boolean;
+    canClear: boolean;
+    onnew: () => void;
+    onreplay: () => void;
+    onundo: () => void;
+    onredo: () => void;
+    onclear: () => void;
+  } = $props();
 
-  type Tool = { icon: IconName; label: MessageKey; disabled?: boolean };
-  const groups: Tool[][] = [
-    [{ icon: 'replay', label: 'replay' }],
-    [{ icon: 'share', label: 'share' }],
+  type Tool = { icon: IconName; label: MessageKey; enabled: boolean; run?: () => void };
+  const groups: Tool[][] = $derived([
+    [{ icon: 'replay', label: 'replay', enabled: true, run: onreplay }],
+    [{ icon: 'share', label: 'share', enabled: true }],
     [
-      { icon: 'undo', label: 'undo', disabled: true },
-      { icon: 'redo', label: 'redo', disabled: true },
-      { icon: 'clear', label: 'clear', disabled: true },
+      { icon: 'undo', label: 'undo', enabled: canUndo, run: onundo },
+      { icon: 'redo', label: 'redo', enabled: canRedo, run: onredo },
+      { icon: 'clear', label: 'clear', enabled: canClear, run: onclear },
     ],
-  ];
+  ]);
 </script>
 
 <footer class="bar">
   <span class="split">
-    <button class="btn primary new" title={t('newPuzzle')}>
+    <button class="btn primary new" title={t('newPuzzle')} onclick={onnew}>
       <Icon name="plus" /><span class="long">{t('newPuzzle')}</span><span class="short">{t('newPuzzleShort')}</span>
     </button>
     <button class="btn primary more" title={t('chooseSeed')} aria-label={t('chooseSeed')}><Icon name="chevronUp" /></button>
@@ -29,7 +49,7 @@
   {#each groups as group, g (g)}
     {#if g > 0}<span class="separator" aria-hidden="true"></span>{/if}
     {#each group as tool (tool.label)}
-      <button class="btn tool" title={t(tool.label)} disabled={tool.disabled}>
+      <button class="btn tool" title={t(tool.label)} disabled={!tool.enabled} onclick={tool.run}>
         <Icon name={tool.icon} /><span class="label">{t(tool.label)}</span>
       </button>
     {/each}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GENERATOR_VERSION } from './generator';
-import { type Identity, identityKey, normalizeSeed, parseQuery, toQuery } from './identity';
+import { type Identity, identityKey, normalizeSeed, parseQuery, toQuery, withSeed } from './identity';
 import { sampleIdentities } from './sampleIdentities';
 
 describe('puzzle links', () => {
@@ -73,5 +73,13 @@ describe('seeds', () => {
 
   it('refuse text a link cannot carry', () => {
     expect(normalizeSeed('a\uD800b')).toBeNull();
+  });
+});
+
+describe('withSeed', () => {
+  it('keeps the kind and size, and turns a daily puzzle into a random one of its difficulty', () => {
+    expect(withSeed({ kind: 'std', difficulty: 'hard', seed: 'a' }, 'b')).toEqual({ kind: 'std', difficulty: 'hard', seed: 'b' });
+    expect(withSeed({ kind: 'custom', width: 20, height: 15, seed: 'a' }, 'b')).toEqual({ kind: 'custom', width: 20, height: 15, seed: 'b' });
+    expect(withSeed({ kind: 'daily', date: '2026-11-30', difficulty: 'expert' }, 'b')).toEqual({ kind: 'std', difficulty: 'expert', seed: 'b' });
   });
 });

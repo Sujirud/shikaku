@@ -25,6 +25,11 @@ export function randomSeed(): string {
   return seed;
 }
 
+/** The same kind of puzzle with another seed; a daily puzzle becomes a random one of its difficulty. */
+export function withSeed(id: Identity, seed: string): Identity {
+  return id.kind === 'custom' ? { ...id, seed } : { kind: 'std', difficulty: id.difficulty, seed };
+}
+
 /** Canonical text form, e.g. `std|medium|k3j9x2`: what the generator is seeded with and what saved data compares. */
 export function identityKey(id: Identity): string {
   switch (id.kind) {

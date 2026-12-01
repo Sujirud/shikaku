@@ -8,6 +8,8 @@ const en = {
   expert: 'Expert',
   custom: 'Custom',
   difficulty: 'Difficulty',
+  width: 'Width',
+  height: 'Height',
   time: 'Time',
   stats: 'Stats',
   howToPlay: 'How to play',
@@ -22,6 +24,9 @@ const en = {
   clear: 'Clear',
   zoom: 'Zoom',
   board: 'Puzzle board, {width} by {height}',
+  solved: 'Solved!',
+  showResult: 'Solved in {time}. Show the result',
+  lookAtBoard: 'Tap outside to look at the board',
   aimSize: '{width}×{height}={area}',
 } satisfies Record<string, string>;
 
