@@ -426,7 +426,13 @@
   {#if puzzle}
     {#if box && viewport.drawnCell}
       <div class="view" style:transform="translate({box.x}px, {box.y}px) scale({box.cell / viewport.drawnCell})">
+        <!-- The board is one focusable control whose keys the stage handles; ARIA's application
+             role tells screen readers to pass those keys on. -->
         <Board
+          role="application"
+          tabindex={0}
+          aria-label={t('board', { width: puzzle.width, height: puzzle.height })}
+          aria-describedby="board-help"
           {puzzle}
           {pieces}
           {highlightErrors}
@@ -457,6 +463,7 @@
         </div>
       {/if}
     {/if}
+    <p id="board-help" hidden>{t('boardHelp')}</p>
     <p class="announce" role="status">{announcement}</p>
   {:else}
     {@render children?.()}

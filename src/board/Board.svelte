@@ -21,28 +21,28 @@
   let {
     puzzle,
     pieces,
-    highlightErrors,
-    landing,
-    pending,
-    sizeTag,
-    cursor,
+    highlightErrors = false,
+    landing = null,
+    pending = null,
+    sizeTag = true,
+    cursor = null,
     cell,
-    ...keys
+    ...attributes
   }: {
     puzzle: Puzzle;
     pieces: Piece[];
     /** Fades the pieces that break a rule, and shows a wrong size as `area/clue`. */
-    highlightErrors: boolean;
+    highlightErrors?: boolean;
     /** Plays on the piece and its clues whenever a new one is given. */
-    landing: Landing | null;
+    landing?: Landing | null;
     /** What releasing the pointer would do, shown as a preview. */
-    pending: PieceAction | null;
+    pending?: PieceAction | null;
     /** Shows the aim's size in the middle of its rectangle; off while a finger covers that spot. */
-    sizeTag: boolean;
+    sizeTag?: boolean;
     /** The keyboard's cell, shown while the board is used from the keyboard. */
-    cursor: Cell | null;
+    cursor?: Cell | null;
     cell: number;
-  } & Pick<HTMLAttributes<HTMLDivElement>, 'onkeydown' | 'onkeyup' | 'onfocus' | 'onblur'> = $props();
+  } & HTMLAttributes<HTMLDivElement> = $props();
 
   const aim = $derived(pending?.type === 'place' ? pending.piece : null);
   // A piece about to be removed fades over the empty cells it will leave behind.
@@ -101,17 +101,11 @@
 </script>
 
 <!-- Cells are a grid underneath; pieces, the aim, the cursor, clues and the aim's size tag are
-     absolutely positioned layers on top, all measured in cells so zooming only changes --c. The
-     board is one focusable control and the stage handles its keys; ARIA's application role tells
-     screen readers to pass the keys on, though Svelte does not count it as interactive. -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+     absolutely positioned layers on top, all measured in cells so zooming only changes --c. Whoever
+     shows the board gives it its role and name: the game's board is a control, an example a picture. -->
 <div
   class="board"
-  role="application"
-  tabindex="0"
-  aria-label={t('board', { width: puzzle.width, height: puzzle.height })}
-  aria-describedby="board-help"
-  {...keys}
+  {...attributes}
   style:--c="{cell}px"
   style:--cols={puzzle.width}
   style:--gap={GAP}
@@ -168,7 +162,6 @@
     </div>
   {/if}
 </div>
-<p id="board-help" hidden>{t('boardHelp')}</p>
 
 <style>
   /* Every length is a share of the cell size --c, so the board keeps its look at any size. Rows are
