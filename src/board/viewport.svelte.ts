@@ -1,5 +1,5 @@
 import { FIT_MARGIN } from './geometry';
-import { edgePan, FITTED, type Frame, layout, panBy, type View, zoomAt, zoomSteps } from './view';
+import { edgePan, FITTED, type Frame, layout, panBy, pinchView, type Spread, type View, zoomAt, zoomSteps } from './view';
 
 /** How long a zoom gesture must rest before the board is redrawn at its new size; until then it is scaled, which is fast but soft. */
 const SETTLE_MS = 150;
@@ -49,15 +49,28 @@ export class Viewport {
   /** The zoom menu's choices. */
   steps = $derived(this.frame ? zoomSteps(this.frame) : []);
 
+  /** The view as it stands, for a pinch to start from. */
+  get view(): View {
+    return this.#view;
+  }
+
   pan(dx: number, dy: number) {
     if (this.frame) this.#view = panBy(this.#view, this.frame, dx, dy);
   }
 
-  /** Zooms around a point of the stage during a wheel or pinch gesture. */
+  /** Zooms around a point of the stage during a wheel or trackpad pinch gesture. */
   gestureZoom(zoom: number, x: number, y: number) {
-    if (!this.frame) return;
+    if (this.frame) this.#gesture(zoomAt(this.#view, this.frame, zoom, x, y));
+  }
+
+  /** Follows a two-finger pinch that began on `start` (see `pinchView`). */
+  pinch(start: View, from: Spread, to: Spread) {
+    if (this.frame) this.#gesture(pinchView(start, this.frame, from, to));
+  }
+
+  #gesture(view: View) {
     this.#gestureFrom ??= this.zoom;
-    this.#view = zoomAt(this.#view, this.frame, zoom, x, y);
+    this.#view = view;
     clearTimeout(this.#settle);
     this.#settle = setTimeout(() => (this.#gestureFrom = null), SETTLE_MS);
   }

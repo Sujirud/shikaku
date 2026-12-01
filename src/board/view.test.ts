@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIT_MARGIN, fitCellSize } from './geometry';
-import { edgePan, FITTED, type Frame, layout, panBy, type View, zoomAt, zoomLimits, zoomSteps } from './view';
+import { edgePan, FITTED, type Frame, layout, panBy, pinchView, type View, zoomAt, zoomLimits, zoomSteps } from './view';
 
 // A 10×10 board in an 800×600 area: limited by the height, so it fits 16px from the top and bottom
 // with cells of about 48px.
@@ -77,6 +77,32 @@ describe('moving the board', () => {
   it('starts from where the board is shown, so moving back from past a limit is immediate', () => {
     const atLimit = panBy(FITTED, frame, 5000, 0);
     expect(layout(panBy(atLimit, frame, -10, 0), frame).x).toBeCloseTo(layout(atLimit, frame).x - 10);
+  });
+});
+
+describe('pinching with two fingers', () => {
+  it('zooms by the change in the fingers\' distance and keeps the board point under their midpoint with them', () => {
+    const start = zoomAt(FITTED, frame, 1.2, 400, 300);
+    const from = { x: 300, y: 250, distance: 100 };
+    const to = { x: 340, y: 220, distance: 150 };
+    const view = pinchView(start, frame, from, to);
+    expect(layout(view, frame).zoom).toBeCloseTo(1.8);
+    const before = pointAt(start, frame, from.x, from.y);
+    const after = pointAt(view, frame, to.x, to.y);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
+  });
+
+  it('moves the board without zooming when the fingers keep their distance', () => {
+    const view = pinchView(FITTED, frame, { x: 400, y: 300, distance: 80 }, { x: 430, y: 280, distance: 80 });
+    expect(layout(view, frame).zoom).toBe(1);
+    expect(layout(view, frame).x).toBeCloseTo(layout(FITTED, frame).x + 30);
+    expect(layout(view, frame).y).toBeCloseTo(layout(FITTED, frame).y - 20);
+  });
+
+  it('stays within the zoom limits however far the fingers spread', () => {
+    expect(layout(pinchView(FITTED, frame, { x: 400, y: 300, distance: 10 }, { x: 400, y: 300, distance: 500 }), frame).cell).toBeCloseTo(96);
+    expect(layout(pinchView(FITTED, frame, { x: 400, y: 300, distance: 500 }, { x: 400, y: 300, distance: 10 }), frame).zoom).toBe(0.5);
   });
 });
 

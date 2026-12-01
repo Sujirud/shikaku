@@ -89,6 +89,22 @@ export function zoomAt(view: View, frame: Frame, zoom: number, px: number, py: n
   return viewAt(after, frame, x, y);
 }
 
+/** Two fingers on the screen: their midpoint in the area and the distance between them. */
+export type Spread = { x: number; y: number; distance: number };
+
+/**
+ * The view for a two-finger pinch that began on `start` with the fingers at `from` and has them at
+ * `to` now: the zoom follows the change in their distance, and the board point that was under their
+ * midpoint stays under it, so the board zooms and moves with the fingers at once.
+ */
+export function pinchView(start: View, frame: Frame, from: Spread, to: Spread): View {
+  const before = layout(start, frame);
+  const after = layout({ ...start, zoom: (before.zoom * to.distance) / Math.max(1, from.distance) }, frame);
+  const x = to.x - ((from.x - before.x) / before.width) * after.width;
+  const y = to.y - ((from.y - before.y) / before.height) * after.height;
+  return viewAt(after, frame, x, y);
+}
+
 /** The zoom after one wheel step of `delta` px with Ctrl or ⌘ held. */
 export function wheelZoom(zoom: number, delta: number): number {
   return zoom * Math.exp(-clamp(delta, -WHEEL_STEP, WHEEL_STEP) / 100);

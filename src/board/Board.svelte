@@ -3,17 +3,21 @@
   import { contains, type Puzzle } from '../core/puzzle';
   import { t } from '../i18n/index.svelte';
   import { GAP, LIP, PADDING } from './geometry';
+  import SizeTag from './SizeTag.svelte';
 
   let {
     puzzle,
     pieces,
     pending,
+    sizeTag,
     cell,
   }: {
     puzzle: Puzzle;
     pieces: Piece[];
     /** What releasing the pointer would do, shown as a preview. */
     pending: PieceAction | null;
+    /** Shows the aim's size in the middle of its rectangle; off while a finger covers that spot. */
+    sizeTag: boolean;
     cell: number;
   } = $props();
 
@@ -29,9 +33,6 @@
     }
     return grid;
   });
-
-  // A side of 1 makes the product say nothing the area does not: 1×5 reads as just 5.
-  const sizeLabel = (w: number, h: number) => (w === 1 || h === 1 ? String(w * h) : t('aimSize', { width: w, height: h, area: w * h }));
 </script>
 
 <!-- Cells are a grid underneath; pieces, the aim, clues and the aim's size tag are absolutely
@@ -80,9 +81,9 @@
     </div>
   {/each}
 
-  {#if aim}
-    <div class="tag" style:--x={aim.x} style:--y={aim.y} style:--w={aim.w} style:--h={aim.h} style:--color="var(--piece-{aim.color})">
-      <span>{sizeLabel(aim.w, aim.h)}</span>
+  {#if aim && sizeTag}
+    <div class="tag" style:--x={aim.x} style:--y={aim.y} style:--w={aim.w} style:--h={aim.h}>
+      <SizeTag width={aim.w} height={aim.h} color={aim.color} />
     </div>
   {/if}
 </div>
@@ -175,18 +176,5 @@
     display: grid;
     place-items: center;
     pointer-events: none;
-  }
-  /* Sized in em of a font that follows the cell, so the label keeps its look at every board size. */
-  .tag span {
-    padding: 0.06em 0.3em;
-    border: 0.09em solid var(--color);
-    border-radius: 0.35em;
-    background: rgb(70 72 60 / 0.85);
-    color: #fff;
-    font-weight: 700;
-    font-size: calc(var(--c) * 0.32);
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 </style>
