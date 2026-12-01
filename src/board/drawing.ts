@@ -17,7 +17,8 @@ export type Aim = {
 /** A pointer event reduced to what drawing needs; `cell` is clamped to the board. */
 export type PointerInput =
   | { type: 'down'; pointerId: number; cell: Cell; onBoard: boolean; button: number; isPrimary: boolean }
-  | { type: 'move'; pointerId: number; cell: Cell }
+  /** `pressed` is false when the button is already up, so the release went unseen. */
+  | { type: 'move'; pointerId: number; cell: Cell; pressed: boolean }
   | { type: 'up'; pointerId: number; cell: Cell }
   /** The press was interrupted: the browser took the pointer, Esc, or a second finger. */
   | { type: 'cancel' };
@@ -40,16 +41,22 @@ export function rectBetween(a: Cell, b: Cell): Rect {
 export function step(aim: Aim | null, input: PointerInput): Step {
   const none: Step = { aim, released: null, erase: null };
   switch (input.type) {
-    case 'down':
+    case 'down': {
       // A second pointer while drawing drops the drawing rather than guessing what was meant.
-      if (aim) return input.pointerId === aim.pointerId ? none : { ...none, aim: null };
-      if (!input.onBoard) return none;
-      if (input.button === 2) return { ...none, erase: input.cell };
-      if (input.button !== 0 || !input.isPrimary) return none;
-      return { ...none, aim: { pointerId: input.pointerId, start: input.cell, end: input.cell, dragged: false } };
+      if (aim && input.pointerId !== aim.pointerId) return { ...none, aim: null };
+      // The same pointer pressing again while drawing was released where the page could not hear
+      // it (outside the window, or outside an embedded browser view): that press ends where it was last seen.
+      const missed: Step = { aim: null, released: aim, erase: null };
+      if (!input.onBoard) return missed;
+      if (input.button === 2) return { ...missed, erase: input.cell };
+      if (input.button !== 0 || !input.isPrimary) return missed;
+      return { ...missed, aim: { pointerId: input.pointerId, start: input.cell, end: input.cell, dragged: false } };
+    }
     case 'move':
     case 'up': {
       if (!aim || input.pointerId !== aim.pointerId) return none;
+      // Moving with the button already up means the release went unseen; the press ends where it was last seen.
+      if (input.type === 'move' && !input.pressed) return { ...none, aim: null, released: aim };
       const moved = sameCell(input.cell, aim.end)
         ? aim
         : { ...aim, end: input.cell, dragged: aim.dragged || !sameCell(input.cell, aim.start) };

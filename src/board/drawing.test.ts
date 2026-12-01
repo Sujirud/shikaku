@@ -6,7 +6,7 @@ const cell = (x: number, y: number): Cell => ({ x, y });
 const down = (x: number, y: number, extra: Partial<Extract<PointerInput, { type: 'down' }>> = {}): PointerInput => ({
   type: 'down', pointerId: 1, cell: cell(x, y), onBoard: true, button: 0, isPrimary: true, ...extra,
 });
-const move = (x: number, y: number, pointerId = 1): PointerInput => ({ type: 'move', pointerId, cell: cell(x, y) });
+const move = (x: number, y: number, pointerId = 1, pressed = true): PointerInput => ({ type: 'move', pointerId, cell: cell(x, y), pressed });
 const up = (x: number, y: number, pointerId = 1): PointerInput => ({ type: 'up', pointerId, cell: cell(x, y) });
 
 /** Feeds events in order and collects what each release and secondary click did. */
@@ -60,5 +60,15 @@ describe('drawing on the board', () => {
 
   it('follows only the pointer that started the drawing', () => {
     expect(run([down(0, 0), move(4, 4, 2), up(4, 4, 2), up(1, 0)]).done).toEqual(['place 0,0,2,1,3']);
+  });
+
+  // The release can happen where the page never hears it: outside the window, or outside an
+  // embedded browser view. The press must still take effect, and must not swallow the next one.
+  it('finishes a press whose release was missed when the pointer next moves with no button held', () => {
+    expect(run([down(0, 0), move(2, 1), move(4, 4, 1, false), up(4, 4)])).toEqual({ aim: null, done: ['place 0,0,3,2,3'] });
+  });
+
+  it('finishes a press whose release was missed when the same pointer presses again, then draws the new press', () => {
+    expect(run([down(0, 0), move(1, 0), down(3, 3), up(3, 3)]).done).toEqual(['place 0,0,2,1,3', 'place 3,3,1,1,3']);
   });
 });

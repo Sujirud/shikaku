@@ -33,11 +33,11 @@
 
   function handle(input: PointerInput) {
     const next = step(aim, input);
-    if (next.erase) onaction({ type: 'remove', ...next.erase });
     if (next.released) {
       recolor(next.released);
       onaction(outcome(next.released, color, pieces));
     }
+    if (next.erase) onaction({ type: 'remove', ...next.erase });
     if (next.aim) recolor(next.aim);
     aim = next.aim;
   }
@@ -64,7 +64,7 @@
   }
 
   function onpointermove(e: PointerEvent) {
-    if (aim) handle({ type: 'move', pointerId: e.pointerId, cell: cellUnder(e) });
+    if (aim) handle({ type: 'move', pointerId: e.pointerId, cell: cellUnder(e), pressed: (e.buttons & 1) === 1 });
   }
 
   function onpointerup(e: PointerEvent) {
