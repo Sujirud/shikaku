@@ -1,6 +1,6 @@
 import { cellCentre } from '../../src/board/geometry';
 import { puzzleFor } from '../../src/core/identity';
-import { appUrl, expect, test, watch, zeroSeeds } from './app';
+import { appUrl, drawSolution, expect, test, watch, zeroSeeds } from './app';
 
 const { puzzle, solution } = puzzleFor({ kind: 'std', difficulty: 'easy', seed: 'aaaaaa' })!;
 
@@ -38,6 +38,30 @@ test('solves an Easy puzzle with the mouse', async ({ page }) => {
   await page.getByRole('button', { name: /^Solved in/ }).click();
   await expect(result).toBeVisible();
   expect(seen.errors).toEqual([]);
+});
+
+test('the time counts up to the solving move, and stays so when the game comes back', async ({ page }) => {
+  // The release that solves the puzzle holds the page for 1.5 s, so the clock's last regular tick is
+  // well over a second before the solving move.
+  await page.addInitScript((pieces) => {
+    let releases = 0;
+    addEventListener(
+      'pointerup',
+      () => {
+        if (++releases !== pieces) return;
+        const end = performance.now() + 1500;
+        while (performance.now() < end);
+      },
+      true,
+    );
+  }, solution.length);
+  await page.goto(`${appUrl}?d=easy&s=aaaaaa`);
+  await drawSolution(page, { kind: 'std', difficulty: 'easy', seed: 'aaaaaa' });
+
+  const time = (await page.getByRole('dialog', { name: 'Solved!' }).getByRole('definition').first().textContent())!.trim();
+  expect(time).not.toBe('0:00');
+  await page.reload();
+  await expect(page.getByRole('button', { name: `Solved in ${time}. Show the result` })).toBeVisible();
 });
 
 test('solves an Easy puzzle with the keyboard alone', async ({ page }) => {

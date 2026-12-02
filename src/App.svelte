@@ -57,18 +57,25 @@
   // The clock runs while the puzzle is on screen and no dialog covers it.
   const running = $derived(session.generated !== null && !game.solved && !hidden && modals.open === 0);
 
+  // Stopping and saving happen here, not in the cleanup: a cleanup sees the state from before the
+  // change that stopped the clock, so it would put back the time before the solving move and save
+  // the board without its last piece.
   $effect(() => {
-    // Also covers a puzzle that appears while the clock is stopped, such as in a hidden tab.
-    if (!running) return untrack(() => session.pause());
+    if (!running) {
+      // Also covers a puzzle that appears while the clock is stopped, such as in a hidden tab.
+      // Stopping covers the page being hidden, which may be the last chance to save.
+      untrack(() => {
+        session.pause();
+        save();
+      });
+      return;
+    }
     untrack(() => session.tick(performance.now()));
     const timer = setInterval(() => session.tick(performance.now()), 250);
     const saving = setInterval(save, SAVE_EVERY);
-    // Stopping covers the page being hidden, which may be the last chance to save.
     return () => {
       clearInterval(timer);
       clearInterval(saving);
-      session.pause();
-      save();
     };
   });
 

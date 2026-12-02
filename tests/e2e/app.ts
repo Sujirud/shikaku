@@ -1,6 +1,8 @@
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { test as base, type Page } from '@playwright/test';
+import { cellCentre } from '../../src/board/geometry';
+import { type Identity, puzzleFor } from '../../src/core/identity';
 
 export { expect } from '@playwright/test';
 
@@ -46,4 +48,20 @@ export async function zeroSeeds(page: Page) {
       return array;
     };
   });
+}
+
+/** Draws the solution of the puzzle on the board with the mouse, piece by piece. */
+export async function drawSolution(page: Page, identity: Identity) {
+  const { puzzle, solution } = puzzleFor(identity)!;
+  const box = (await page.getByRole('application', { name: /Puzzle board/ }).boundingBox())!;
+  const centre = (x: number, y: number) => {
+    const c = cellCentre(x, y, box.width, puzzle.width);
+    return [box.x + c.x, box.y + c.y] as const;
+  };
+  for (const r of solution) {
+    await page.mouse.move(...centre(r.x, r.y));
+    await page.mouse.down();
+    await page.mouse.move(...centre(r.x + r.w - 1, r.y + r.h - 1), { steps: 3 });
+    await page.mouse.up();
+  }
 }
