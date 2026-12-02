@@ -17,9 +17,6 @@
   --accent: #6cc4ea;
   --accent-ink: #13303d;
   --accent-lip: #3f8fb2;
-  /* The tick of a solved daily puzzle and the streak flame, the same in both themes. */
-  --solved: #6fd17a;
-  --streak: #f28a3a;
 
   --bar-height: 56px;
   --bottom-height: 64px;
@@ -37,6 +34,10 @@
   --text: #1f2330;
   --muted: #5d6475;
   --focus: #2f7ea3;
+  /* The tick of a solved daily puzzle and the streak flame: darker on light surfaces, to stand out
+     from the buttons and the dialog. */
+  --solved: #2f9442;
+  --streak: #c8611a;
   --overlay: rgb(40 46 60 / 0.35);
   --clue: #1f2330;
   /* The aim's see-through fill is light over a light cell and dark over a dark one. */
@@ -60,6 +61,8 @@
     --text: #eef0f5;
     --muted: #a3a9ba;
     --focus: #6cc4ea;
+    --solved: #6fd17a;
+    --streak: #f28a3a;
     --overlay: rgb(8 10 16 / 0.62);
     --clue: #ffffff;
     --clue-aim: #fff8c8;
@@ -79,6 +82,8 @@
   --text: #eef0f5;
   --muted: #a3a9ba;
   --focus: #6cc4ea;
+  --solved: #6fd17a;
+  --streak: #f28a3a;
   --overlay: rgb(8 10 16 / 0.62);
   --clue: #ffffff;
   --clue-aim: #fff8c8;

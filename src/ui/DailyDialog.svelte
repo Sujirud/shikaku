@@ -208,8 +208,9 @@
     opacity: 0.45;
     cursor: default;
   }
+  /* The accent's darker lip colour, which stands out from the dialog in both themes. */
   td[aria-current='date'] {
-    box-shadow: inset 0 0 0 2px var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent-lip);
   }
   td[aria-selected='true'] {
     background: var(--accent);
