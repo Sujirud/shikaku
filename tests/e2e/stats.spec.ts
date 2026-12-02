@@ -3,13 +3,10 @@ import { appUrl, drawSolution, expect, test, watch } from './app';
 const puzzle = { kind: 'std', difficulty: 'easy', seed: 'aaaaaa' } as const;
 const SLOW = 600; // seconds
 
+// An Easy puzzle solved slowly before, so the next one is a new best.
+test.use({ stored: { 'shikaku.solves': [{ query: 'd=easy&s=slow&v=1', time: SLOW * 1000, date: '2026-12-01' }] } });
+
 test('a first solve counts in the stats, a faster one is a new best, and only Reset clears them', async ({ page }) => {
-  // An Easy puzzle solved slowly before, so the next one is a new best.
-  await page.addInitScript((time) => {
-    if (localStorage.getItem('shikaku.solves') === null) {
-      localStorage.setItem('shikaku.solves', JSON.stringify({ v: 1, data: [{ query: 'd=easy&s=slow&v=1', time, date: '2026-12-01' }] }));
-    }
-  }, SLOW * 1000);
   const seen = watch(page);
   await page.goto(`${appUrl}?d=easy&s=aaaaaa`);
   await drawSolution(page, puzzle);

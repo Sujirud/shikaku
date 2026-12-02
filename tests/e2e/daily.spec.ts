@@ -1,14 +1,10 @@
 import { appUrl, drawSolution, expect, test, watch } from './app';
 
-test.use({ locale: 'en-GB' });
+// Yesterday's Easy daily, solved on its day.
+test.use({ locale: 'en-GB', stored: { 'shikaku.solves': [{ query: 'daily=2026-12-01&d=easy&v=1', time: 90_000, date: '2026-12-01' }] } });
 
 test("today's daily puzzle opens from the calendar, counts toward its streak, and shows as solved", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 2, 18));
-  // Yesterday's Easy daily, solved on its day.
-  await page.addInitScript(() => {
-    if (localStorage.getItem('shikaku.solves') === null)
-      localStorage.setItem('shikaku.solves', JSON.stringify({ v: 1, data: [{ query: 'daily=2026-12-01&d=easy&v=1', time: 90_000, date: '2026-12-01' }] }));
-  });
   const seen = watch(page);
   await page.goto(`${appUrl}?d=hard&s=abc`);
 

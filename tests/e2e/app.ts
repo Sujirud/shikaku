@@ -10,22 +10,24 @@ export const appUrl = pathToFileURL(resolve('dist/index.html')).href;
 
 /**
  * Pages belong to a returning player, who has closed How to play before, so it does not cover the
- * board; `firstVisit` starts from a browser that has never opened the game.
+ * board; `firstVisit` starts from a browser that has never opened the game. `stored` puts more
+ * values in storage, as `{ key: data }`, for each key that holds nothing yet.
  */
-export const test = base.extend<{ firstVisit: boolean }>({
+export const test = base.extend<{ firstVisit: boolean; stored: Record<string, unknown> }>({
   firstVisit: [false, { option: true }],
-  page: async ({ page, firstVisit }, use) => {
-    if (!firstVisit) {
-      await page.addInitScript(() => {
-        try {
-          if (localStorage.getItem('shikaku.flags') === null) {
-            localStorage.setItem('shikaku.flags', JSON.stringify({ v: 1, data: { seenHowToPlay: true } }));
-          }
-        } catch {
-          // Pages without storage, such as about:blank.
-        }
+  stored: [{}, { option: true }],
+  page: async ({ page, firstVisit, stored }, use) => {
+    const items = firstVisit ? stored : { 'shikaku.flags': { seenHowToPlay: true }, ...stored };
+    // Seeded once the document is parsed, just before the game's module script runs: in Chromium
+    // over file://, a document that touches storage at its very start sometimes writes where a
+    // reload does not look, and the reloaded game starts from nothing.
+    await page.addInitScript((items) => {
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState !== 'interactive' || location.protocol !== 'file:') return;
+        for (const [key, data] of Object.entries(items))
+          if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ v: 1, data }));
       });
-    }
+    }, items);
     await use(page);
   },
 });
