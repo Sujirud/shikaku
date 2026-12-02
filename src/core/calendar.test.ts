@@ -1,8 +1,22 @@
-import { expect, it } from 'vitest';
-import { localDate, nextDayStart } from './calendar';
+import { describe, expect, it } from 'vitest';
+import { dayNumber, localDate, nextDayStart } from './calendar';
 import { addDays, at, inEachZone } from './timeZones';
 
 const HOUR = 3_600_000;
+
+describe('dayNumber', () => {
+  it('counts every calendar day as one, across months, years and leap days', () => {
+    const between = (from: string, to: string) => dayNumber(to) - dayNumber(from);
+    expect(between('2026-11-30', '2026-12-01')).toBe(1);
+    expect(between('2026-12-31', '2027-01-01')).toBe(1);
+    expect(between('2027-02-28', '2027-03-01')).toBe(1);
+    expect(between('2028-02-28', '2028-02-29')).toBe(1);
+    expect(between('2028-02-29', '2028-03-01')).toBe(1);
+    expect(between('2026-01-01', '2027-01-01')).toBe(365);
+    expect(between('2028-01-01', '2029-01-01')).toBe(366);
+    expect(Number.isInteger(dayNumber('2026-04-04'))).toBe(true);
+  });
+});
 
 inEachZone(({ short, long }) => {
   it('makes the clocks change on the days these tests count on', () => {

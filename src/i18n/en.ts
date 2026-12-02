@@ -104,6 +104,8 @@ const en = {
   average: 'Average',
   // A best or average time with no solve to take it from.
   noTime: '–',
+  currentStreak: 'Current streak',
+  longestStreak: 'Longest streak',
   resetStats: 'Reset stats',
   resetTitle: 'Reset stats?',
   resetMessage: 'Every recorded solve is deleted: the stats, the daily history and the streaks. Settings and the game in progress stay.',

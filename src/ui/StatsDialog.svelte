@@ -2,23 +2,28 @@
   import ConfirmDialog from './ConfirmDialog.svelte';
   import Dialog from './Dialog.svelte';
   import Tabs from './Tabs.svelte';
+  import { streaks } from '../core/daily';
   import { type GroupStats, type SolveLog, statsTable } from '../core/solveLog';
   import { formatCount, formatTime, t } from '../i18n/index.svelte';
 
   let {
     open,
     log,
+    today,
     onreset,
     onclose,
   }: {
     open: boolean;
     log: SolveLog;
+    /** The device's date, where current streaks end. */
+    today: string;
     /** Deletes every recorded solve, once the player has confirmed. */
     onreset: () => void;
     onclose: () => void;
   } = $props();
 
   const table = $derived(statsTable(log));
+  const streakRows = $derived(streaks(log, today));
   const kinds = ['freePlay', 'daily'] as const;
   type Kind = (typeof kinds)[number];
   let kind = $state<Kind>('freePlay');
@@ -61,6 +66,26 @@
           </tbody>
         {/if}
       </table>
+      {#if each === 'daily'}
+        <table class="streaks">
+          <thead>
+            <tr>
+              <td></td>
+              <th scope="col">{t('currentStreak')}</th>
+              <th scope="col">{t('longestStreak')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each streakRows as row (row.difficulty)}
+              <tr class:none={row.longest === 0}>
+                <th scope="row">{t(row.difficulty)}</th>
+                <td>{formatCount(row.current)}</td>
+                <td>{formatCount(row.longest)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
     {/snippet}
   </Tabs>
   <div class="actions">
@@ -113,6 +138,9 @@
   }
   .section {
     padding-top: 16px;
+  }
+  .streaks {
+    margin-top: 16px;
   }
   .none td {
     color: var(--muted);

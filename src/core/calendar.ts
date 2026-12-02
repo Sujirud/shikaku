@@ -17,6 +17,15 @@ export function localDate(moment: Date): string {
   return `${pad(moment.getFullYear(), 4)}-${pad(moment.getMonth() + 1, 2)}-${pad(moment.getDate(), 2)}`;
 }
 
+/**
+ * Days from 1 January 1970 to a date. Days are counted on the calendar, not on the clock, so each
+ * date is one day however many hours a clock change gives it.
+ */
+export function dayNumber(date: string): number {
+  const [year, month, day] = date.split('-').map(Number);
+  return Date.UTC(year, month - 1, day) / 86_400_000;
+}
+
 /** The moment the device's date next changes. Where the clocks skip midnight, the day starts when they land. */
 export function nextDayStart(moment: Date): Date {
   return new Date(moment.getFullYear(), moment.getMonth(), moment.getDate() + 1);

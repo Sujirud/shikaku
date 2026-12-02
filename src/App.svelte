@@ -270,7 +270,7 @@
 {#if celebrating}
   <Confetti onend={() => (celebrating = false)} />
 {/if}
-<StatsDialog open={statsOpen} log={solves} onreset={resetStats} onclose={() => (statsOpen = false)} />
+<StatsDialog open={statsOpen} log={solves} today={today.date} onreset={resetStats} onclose={() => (statsOpen = false)} />
 <HowToPlayDialog open={helpOpen} twoClick={settings.twoClick} onclose={closeHelp} />
 <LeaveDialog open={leaving !== null} onleave={leave} onstay={() => (leaving = null)} />
 <SettingsDialog open={settingsOpen} {settings} onchange={changeSettings} onclose={() => (settingsOpen = false)} />
