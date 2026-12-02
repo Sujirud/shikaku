@@ -3,13 +3,14 @@
   import LinkField from './LinkField.svelte';
   import type { Identity } from '../core/identity';
   import type { SolveResult } from '../core/solveLog';
-  import { t } from '../i18n/index.svelte';
+  import { formatCount, formatDate, t } from '../i18n/index.svelte';
 
   let {
     open,
     time,
     identity,
     result,
+    streak,
     link,
     onclose,
     onnew,
@@ -21,6 +22,8 @@
     identity: Identity;
     /** What the solve did to the stats; null for a finished game brought back by a reload. */
     result: SolveResult | null;
+    /** The current streak, shown for a daily puzzle solved on its day; null for any other. */
+    streak: number | null;
     /** The link Share copies; null when there is no address to share from. */
     link: string | null;
     onclose: () => void;
@@ -54,8 +57,16 @@
     {#if identity.kind === 'custom'}
       <div class="row"><dt>{t('width')}</dt><dd>{identity.width}</dd></div>
       <div class="row"><dt>{t('height')}</dt><dd>{identity.height}</dd></div>
+    {:else if identity.kind === 'daily'}
+      <div class="row">
+        <dt>{t('difficulty')}</dt>
+        <dd>{t('dailyResult', { difficulty: t(identity.difficulty), date: formatDate(identity.date, 'short') })}</dd>
+      </div>
     {:else}
       <div class="row"><dt>{t('difficulty')}</dt><dd>{t(identity.difficulty)}</dd></div>
+    {/if}
+    {#if streak !== null}
+      <div class="row"><dt>{t('streak')}</dt><dd>{formatCount(streak)}</dd></div>
     {/if}
   </dl>
   {#if result === 'alreadySolved'}

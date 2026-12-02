@@ -17,6 +17,9 @@
   --accent: #6cc4ea;
   --accent-ink: #13303d;
   --accent-lip: #3f8fb2;
+  /* The tick of a solved daily puzzle and the streak flame, the same in both themes. */
+  --solved: #6fd17a;
+  --streak: #f28a3a;
 
   --bar-height: 56px;
   --bottom-height: 64px;

@@ -3,6 +3,7 @@
   import TopBar from './ui/TopBar.svelte';
   import BottomBar from './ui/BottomBar.svelte';
   import Confetti from './ui/Confetti.svelte';
+  import DailyDialog from './ui/DailyDialog.svelte';
   import HowToPlayDialog from './ui/HowToPlayDialog.svelte';
   import LeaveDialog from './ui/LeaveDialog.svelte';
   import SettingsDialog from './ui/SettingsDialog.svelte';
@@ -22,7 +23,8 @@
   import { feedbackFor } from './core/feedback';
   import { canClear, canRedo, canUndo, type GameAction, hasProgress } from './core/game';
   import { GENERATOR_VERSION } from './core/generator';
-  import { type Identity, identityKey, randomSeed, withSeed } from './core/identity';
+  import { streakFor } from './core/daily';
+  import { type Identity, identityKey, randomSeed, withDifficulty, withSeed } from './core/identity';
   import { recordSolve, type SolveResult } from './core/solveLog';
   import { formatTime, t } from './i18n/index.svelte';
   import { canShare, linkedPuzzle, shareLink, showInAddressBar } from './link';
@@ -45,6 +47,7 @@
   let resultOpen = $state(false);
   let settingsOpen = $state(false);
   let statsOpen = $state(false);
+  let dailyOpen = $state(false);
   // How to play opens by itself until it has been closed once; like any dialog, it holds the clock.
   let helpOpen = $state(!flags.read().seenHowToPlay);
   let settings = $state.raw(storedSettings.read());
@@ -62,6 +65,7 @@
   const game = $derived(session.game);
   const time = $derived(formatTime(session.clock.elapsed));
   const sharedLink = $derived(canShare ? shareLink(session.identity) : null);
+  const streak = $derived(streakFor(solves, session.identity, today.date));
   // The clock runs while the puzzle is on screen and no dialog covers it.
   const running = $derived(session.generated !== null && !game.solved && !hidden && modals.open === 0);
 
@@ -191,6 +195,12 @@
   const newPuzzle = () => changePuzzle(() => session.newPuzzle());
   const replay = () => changePuzzle(() => session.replay());
 
+  // The puzzle being played stays as it is when its card is chosen again.
+  function playDaily(identity: Identity) {
+    dailyOpen = false;
+    if (identityKey(identity) !== identityKey(session.identity)) open(identity);
+  }
+
   async function share(): Promise<boolean> {
     if (!sharedLink) return false;
     const copied = await copyText(sharedLink);
@@ -211,7 +221,8 @@
     showTimer={settings.showTimer}
     solved={game.solved}
     {customSize}
-    onchoose={(d: DifficultyId) => open({ kind: 'std', difficulty: d, seed: randomSeed() })}
+    ondaily={() => (dailyOpen = true)}
+    onchoose={(d: DifficultyId) => open(withDifficulty(session.identity, d, randomSeed()))}
     oncustom={(width, height) => open({ kind: 'custom', width, height, seed: randomSeed() })}
     onresult={() => (resultOpen = true)}
     onstats={() => (statsOpen = true)}
@@ -261,6 +272,7 @@
   {time}
   identity={session.identity}
   result={solveResult}
+  {streak}
   link={sharedLink}
   onclose={() => (resultOpen = false)}
   onnew={newPuzzle}
@@ -271,6 +283,7 @@
   <Confetti onend={() => (celebrating = false)} />
 {/if}
 <StatsDialog open={statsOpen} log={solves} today={today.date} onreset={resetStats} onclose={() => (statsOpen = false)} />
+<DailyDialog open={dailyOpen} today={today.date} log={solves} onplay={playDaily} onclose={() => (dailyOpen = false)} />
 <HowToPlayDialog open={helpOpen} twoClick={settings.twoClick} onclose={closeHelp} />
 <LeaveDialog open={leaving !== null} onleave={leave} onstay={() => (leaving = null)} />
 <SettingsDialog open={settingsOpen} {settings} onchange={changeSettings} onclose={() => (settingsOpen = false)} />

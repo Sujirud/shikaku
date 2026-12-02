@@ -4,7 +4,7 @@
   import MenuButton from './MenuButton.svelte';
   import Popover from './Popover.svelte';
   import { tooltip } from './tooltip';
-  import { t } from '../i18n/index.svelte';
+  import { formatDate, t } from '../i18n/index.svelte';
   import { difficulties, type DifficultyId } from '../core/difficulty';
   import type { Identity } from '../core/identity';
 
@@ -14,6 +14,7 @@
     showTimer,
     solved,
     customSize,
+    ondaily,
     onchoose,
     oncustom,
     onresult,
@@ -28,6 +29,8 @@
     solved: boolean;
     /** The size the Custom popover offers. */
     customSize: { width: number; height: number };
+    ondaily: () => void;
+    /** A difficulty other than the one played: within the same day while playing a daily puzzle. */
     onchoose: (difficulty: DifficultyId) => void;
     oncustom: (width: number, height: number) => void;
     /** Shows the result of a solved puzzle again. */
@@ -42,6 +45,7 @@
   let custom = $state<Popover>();
 
   const difficulty = $derived(identity.kind === 'custom' ? null : identity.difficulty);
+  const dailyDate = $derived(identity.kind === 'daily' ? formatDate(identity.date, 'short') : null);
   const selectedLabel = $derived(
     identity.kind === 'custom' ? t('customSize', { width: identity.width, height: identity.height }) : t(identity.difficulty),
   );
@@ -61,10 +65,21 @@
   {:else if showTimer}
     <span class="timer" role="timer" aria-label={t('time')}>{time}</span>
   {/if}
+  {#if dailyDate}
+    <span class="chip">{t('dailyOf', { date: dailyDate })}</span>
+  {/if}
 
   <span class="spacer"></span>
 
-  <button class="btn daily" aria-label={t('daily')} {@attach tooltip()}><Icon name="calendar" /><span class="label">{t('daily')}</span></button>
+  <button
+    class="btn daily"
+    class:selected={dailyDate !== null}
+    aria-label={dailyDate ? t('dailyButton', { date: dailyDate }) : t('daily')}
+    onclick={ondaily}
+    {@attach tooltip()}
+  >
+    <Icon name="calendar" /><span class="label">{t('daily')}</span>
+  </button>
 
   <div class="segmented" role="group" aria-label={t('difficulty')}>
     {#each difficulties as d (d.id)}
@@ -178,6 +193,15 @@
     cursor: pointer;
   }
 
+  .chip {
+    padding: 3px 10px;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   .spacer {
     flex: 1;
   }
@@ -213,6 +237,10 @@
     }
     .logo {
       display: grid;
+    }
+    /* The accent Daily button tells a daily puzzle; its date is in the Daily dialog and the result. */
+    .chip {
+      display: none;
     }
     .timer {
       padding: 4px 9px;

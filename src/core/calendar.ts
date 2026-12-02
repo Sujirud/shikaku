@@ -26,6 +26,29 @@ export function dayNumber(date: string): number {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
+/** The date some days after (or, given a negative count, before) another. */
+export function addDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+/** A month, as `YYYY-MM`, some months after (or before) another. */
+export function addMonths(month: string, months: number): string {
+  const [year, number] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number - 1 + months, 1)).toISOString().slice(0, 7);
+}
+
+/** A month's dates in weeks from Monday to Sunday, as a calendar shows them: null where a week runs into the month before or after. */
+export function monthWeeks(month: string): (string | null)[][] {
+  const first = `${month}-01`;
+  // 1 January 1970 was a Thursday, three days after a Monday.
+  const blanks = (dayNumber(first) + 3) % 7;
+  const days: (string | null)[] = Array(blanks).fill(null);
+  for (let date = first; date.startsWith(month); date = addDays(date, 1)) days.push(date);
+  while (days.length % 7) days.push(null);
+  return Array.from({ length: days.length / 7 }, (_, week) => days.slice(week * 7, week * 7 + 7));
+}
+
 /** The moment the device's date next changes. Where the clocks skip midnight, the day starts when they land. */
 export function nextDayStart(moment: Date): Date {
   return new Date(moment.getFullYear(), moment.getMonth(), moment.getDate() + 1);

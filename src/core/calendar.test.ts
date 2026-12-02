@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dayNumber, localDate, nextDayStart } from './calendar';
-import { addDays, at, inEachZone } from './timeZones';
+import { addDays, addMonths, dayNumber, localDate, monthWeeks, nextDayStart } from './calendar';
+import { at, inEachZone } from './timeZones';
 
 const HOUR = 3_600_000;
 
@@ -15,6 +15,41 @@ describe('dayNumber', () => {
     expect(between('2026-01-01', '2027-01-01')).toBe(365);
     expect(between('2028-01-01', '2029-01-01')).toBe(366);
     expect(Number.isInteger(dayNumber('2026-04-04'))).toBe(true);
+  });
+});
+
+describe('addDays', () => {
+  it('moves across months, years and leap days, both ways', () => {
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDays('2027-02-28', 1)).toBe('2027-03-01');
+    expect(addDays('2026-12-02', -7)).toBe('2026-11-25');
+  });
+});
+
+describe('months', () => {
+  it('steps a month back and forth across years', () => {
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(addMonths('2027-01', -1)).toBe('2026-12');
+    expect(addMonths('2026-11', 14)).toBe('2028-01');
+  });
+
+  it('lays a month out in weeks from Monday, with blanks before the first and after the last day', () => {
+    const november = monthWeeks('2026-11');
+    expect(november).toHaveLength(6);
+    expect(november[0]).toEqual([null, null, null, null, null, null, '2026-11-01']);
+    expect(november[5]).toEqual(['2026-11-30', null, null, null, null, null, null]);
+    expect(monthWeeks('2026-12')[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+    // February 2027 starts on a Monday and fills four weeks exactly; February 2028 has a 29th.
+    expect(monthWeeks('2027-02').map((week) => [week[0], week[6]])).toEqual([
+      ['2027-02-01', '2027-02-07'],
+      ['2027-02-08', '2027-02-14'],
+      ['2027-02-15', '2027-02-21'],
+      ['2027-02-22', '2027-02-28'],
+    ]);
+    expect(monthWeeks('2028-02').flat().filter(Boolean)).toHaveLength(29);
   });
 });
 

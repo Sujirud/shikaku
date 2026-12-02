@@ -1,4 +1,4 @@
-import { formatClock, formatPercent as percent, formattingLocale } from './format';
+import { type DateStyle, formatClock, formatDate as dateIn, formatPercent as percent, formattingLocale, weekdayNames } from './format';
 import en from './en';
 
 export type MessageKey = keyof typeof en;
@@ -50,6 +50,16 @@ export function formatTime(ms: number): string {
 /** A count in the current language; reactive inside components. */
 export function formatCount(n: number): string {
   return new Intl.NumberFormat(current.locale).format(n);
+}
+
+/** A `YYYY-MM-DD` date in the current language; reactive inside components. */
+export function formatDate(date: string, style: DateStyle): string {
+  return dateIn(date, style, current.locale);
+}
+
+/** The weekdays from Monday in the current language; reactive inside components. */
+export function weekdays(): { narrow: string; long: string }[] {
+  return weekdayNames(current.locale);
 }
 
 /** A ratio as a percentage in the current language; reactive inside components. */

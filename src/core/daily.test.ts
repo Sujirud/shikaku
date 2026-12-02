@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { localDate } from './calendar';
-import { openedOn, streaks } from './daily';
+import { addDays, localDate } from './calendar';
+import { dailySolves, openedOn, streakFor, streaks } from './daily';
 import type { DifficultyId } from './difficulty';
 import { GENERATOR_VERSION } from './generator';
 import { type Identity, parseQuery } from './identity';
 import { recordSolve, type SolveLog, statsTable } from './solveLog';
-import { addDays, at, inEachZone } from './timeZones';
+import { at, inEachZone } from './timeZones';
 
 const daily = (date: string, difficulty: DifficultyId = 'easy'): Identity => ({ kind: 'daily', date, difficulty });
 
@@ -96,6 +96,50 @@ describe('streaks', () => {
       [{ kind: 'custom', width: 5, height: 5, seed: 'a' }, '2026-12-02'],
     ]);
     expect(streakOf(log, '2026-12-02')).toEqual({ current: 0, longest: 0 });
+  });
+});
+
+describe('daily history', () => {
+  const solve = (identity: Identity, date: string, time: number, version = GENERATOR_VERSION) => ({ identity, version, time, date });
+
+  it("gives each day's solved difficulties with their times, played on the day or later", () => {
+    const log: SolveLog = [
+      solve(daily('2026-12-01', 'hard'), '2026-12-01', 400_000),
+      solve(daily('2026-12-01'), '2026-12-03', 50_000),
+      solve(daily('2026-12-02', 'expert'), '2026-12-02', 900_000),
+      solve({ kind: 'std', difficulty: 'easy', seed: 'a' }, '2026-12-02', 30_000),
+    ];
+    expect(dailySolves(log)).toEqual(
+      new Map([
+        ['2026-12-01', { hard: 400_000, easy: 50_000 }],
+        ['2026-12-02', { expert: 900_000 }],
+      ]),
+    );
+  });
+
+  it('takes the time from the latest generator when a day was solved again after it changed', () => {
+    const log: SolveLog = [solve(daily('2026-12-01'), '2026-12-01', 60_000), solve(daily('2026-12-01'), '2026-12-05', 45_000, GENERATOR_VERSION + 1)];
+    expect(dailySolves(log).get('2026-12-01')).toEqual({ easy: 45_000 });
+  });
+});
+
+describe('the streak a result shows', () => {
+  const solved = (solves: [Identity, string][]) => solves.reduce<SolveLog>((log, [identity, date]) => recordSolve(log, identity, 60_000, date).log, []);
+  const log = solved([
+    [daily('2026-12-01'), '2026-12-01'],
+    [daily('2026-12-02'), '2026-12-02'],
+    [daily('2026-11-30', 'hard'), '2026-12-02'],
+  ]);
+
+  it("is the difficulty's current streak for a daily puzzle solved on its day", () => {
+    expect(streakFor(log, daily('2026-12-02'), '2026-12-02')).toBe(2);
+    expect(streakFor(log, daily('2026-12-01'), '2026-12-02')).toBe(2);
+  });
+
+  it('is shown for no other puzzle: played back later, not solved, or not daily', () => {
+    expect(streakFor(log, daily('2026-11-30', 'hard'), '2026-12-02')).toBeNull();
+    expect(streakFor(log, daily('2026-12-02', 'medium'), '2026-12-02')).toBeNull();
+    expect(streakFor(log, { kind: 'std', difficulty: 'easy', seed: 'a' }, '2026-12-02')).toBeNull();
   });
 });
 

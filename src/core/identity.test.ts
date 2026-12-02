@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GENERATOR_VERSION } from './generator';
-import { type Identity, identityKey, normalizeSeed, parseQuery, toQuery, withSeed } from './identity';
+import { type Identity, identityKey, normalizeSeed, parseQuery, toQuery, withDifficulty, withSeed } from './identity';
 import { sampleIdentities } from './sampleIdentities';
 
 describe('puzzle links', () => {
@@ -81,5 +81,13 @@ describe('withSeed', () => {
     expect(withSeed({ kind: 'std', difficulty: 'hard', seed: 'a' }, 'b')).toEqual({ kind: 'std', difficulty: 'hard', seed: 'b' });
     expect(withSeed({ kind: 'custom', width: 20, height: 15, seed: 'a' }, 'b')).toEqual({ kind: 'custom', width: 20, height: 15, seed: 'b' });
     expect(withSeed({ kind: 'daily', date: '2026-11-30', difficulty: 'expert' }, 'b')).toEqual({ kind: 'std', difficulty: 'expert', seed: 'b' });
+  });
+});
+
+describe('withDifficulty', () => {
+  it("keeps a daily puzzle's day, and otherwise makes a random puzzle of that difficulty", () => {
+    expect(withDifficulty({ kind: 'daily', date: '2026-11-30', difficulty: 'easy' }, 'hard', 'b')).toEqual({ kind: 'daily', date: '2026-11-30', difficulty: 'hard' });
+    expect(withDifficulty({ kind: 'std', difficulty: 'easy', seed: 'a' }, 'hard', 'b')).toEqual({ kind: 'std', difficulty: 'hard', seed: 'b' });
+    expect(withDifficulty({ kind: 'custom', width: 20, height: 15, seed: 'a' }, 'hard', 'b')).toEqual({ kind: 'std', difficulty: 'hard', seed: 'b' });
   });
 });

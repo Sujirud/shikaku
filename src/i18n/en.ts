@@ -96,6 +96,21 @@ const en = {
   leave: 'Leave',
   cancel: 'Cancel',
   dontAskAgain: "Don't ask again",
+  dailyPuzzles: 'Daily puzzles',
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  // A day in the Daily calendar, for screen readers: its date and how many of its puzzles are solved.
+  calendarDay: '{date}, {solved} of {total} solved',
+  // A difficulty card of the day chosen in the Daily calendar, for screen readers.
+  dailySolvedCard: '{difficulty}, {size}, solved in {time}, current streak {streak}',
+  dailyPlayCard: '{difficulty}, {size}, play, current streak {streak}',
+  streakHint: 'current streak · longest in Stats',
+  // Beside the timer and on the Daily button while a daily puzzle is played.
+  dailyOf: 'Daily · {date}',
+  dailyButton: 'Daily: {date}',
+  // The kind of puzzle in the result of a daily puzzle.
+  dailyResult: 'Daily · {difficulty} · {date}',
+  streak: 'Streak',
   freePlay: 'Free play',
   statsKinds: 'Kind of puzzle',
   // Column headings of the stats.
