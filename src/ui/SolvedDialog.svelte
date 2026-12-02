@@ -2,12 +2,14 @@
   import Dialog from './Dialog.svelte';
   import LinkField from './LinkField.svelte';
   import type { Identity } from '../core/identity';
+  import type { SolveResult } from '../core/solveLog';
   import { t } from '../i18n/index.svelte';
 
   let {
     open,
     time,
     identity,
+    result,
     link,
     onclose,
     onnew,
@@ -17,6 +19,8 @@
     open: boolean;
     time: string;
     identity: Identity;
+    /** What the solve did to the stats; null for a finished game brought back by a reload. */
+    result: SolveResult | null;
     /** The link Share copies; null when there is no address to share from. */
     link: string | null;
     onclose: () => void;
@@ -40,7 +44,13 @@
   }}
 >
   <dl>
-    <div class="row"><dt>{t('time')}</dt><dd>{time}</dd></div>
+    <div class="row">
+      <dt>{t('time')}</dt>
+      <dd>
+        {time}
+        {#if result === 'newBest'}<span class="badge">{t('newBest')}</span>{/if}
+      </dd>
+    </div>
     {#if identity.kind === 'custom'}
       <div class="row"><dt>{t('width')}</dt><dd>{identity.width}</dd></div>
       <div class="row"><dt>{t('height')}</dt><dd>{identity.height}</dd></div>
@@ -48,6 +58,9 @@
       <div class="row"><dt>{t('difficulty')}</dt><dd>{t(identity.difficulty)}</dd></div>
     {/if}
   </dl>
+  {#if result === 'alreadySolved'}
+    <p class="note">{t('alreadySolved')}</p>
+  {/if}
   <div class="actions">
     <button class="btn primary" onclick={onnew}>{t('newPuzzle')}</button>
     <button class="btn" onclick={onreplay}>{t('replay')}</button>
@@ -79,6 +92,23 @@
   dd {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+  }
+
+  .badge {
+    margin-left: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--piece-2);
+    color: var(--clue-on-piece);
+    font-size: 13px;
+    vertical-align: 1px;
+  }
+
+  .note {
+    margin: 12px 0 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
   }
 
   .actions {

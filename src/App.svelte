@@ -2,10 +2,12 @@
   import { untrack } from 'svelte';
   import TopBar from './ui/TopBar.svelte';
   import BottomBar from './ui/BottomBar.svelte';
+  import Confetti from './ui/Confetti.svelte';
   import HowToPlayDialog from './ui/HowToPlayDialog.svelte';
   import LeaveDialog from './ui/LeaveDialog.svelte';
   import SettingsDialog from './ui/SettingsDialog.svelte';
   import SolvedDialog from './ui/SolvedDialog.svelte';
+  import StatsDialog from './ui/StatsDialog.svelte';
   import Toast from './ui/Toast.svelte';
   import type { Landing } from './board/Board.svelte';
   import Stage from './board/Stage.svelte';
@@ -13,7 +15,7 @@
   import { copyText } from './ui/clipboard';
   import { vibrate } from './ui/haptics';
   import { modals } from './ui/modals.svelte';
-  import { applyPageSettings } from './ui/pageSettings';
+  import { applyPageSettings, reducedMotion } from './ui/pageSettings';
   import { playSound, setSound } from './ui/sound';
   import { localDate } from './core/calendar';
   import type { DifficultyId } from './core/difficulty';
@@ -21,7 +23,7 @@
   import { canClear, canRedo, canUndo, type GameAction, hasProgress } from './core/game';
   import { GENERATOR_VERSION } from './core/generator';
   import { type Identity, identityKey, randomSeed, withSeed } from './core/identity';
-  import { recordSolve } from './core/solveLog';
+  import { recordSolve, type SolveResult } from './core/solveLog';
   import { formatTime, t } from './i18n/index.svelte';
   import { canShare, linkedPuzzle, shareLink, showInAddressBar } from './link';
   import { flags, savedGame, type Settings, settings as storedSettings, solveLog } from './persist';
@@ -41,11 +43,16 @@
   let hidden = $state(document.visibilityState === 'hidden');
   let resultOpen = $state(false);
   let settingsOpen = $state(false);
+  let statsOpen = $state(false);
   // How to play opens by itself until it has been closed once; like any dialog, it holds the clock.
   let helpOpen = $state(!flags.read().seenHowToPlay);
   let settings = $state.raw(storedSettings.read());
   let customSize = $state(flags.read().customSize ?? { width: 10, height: 10 });
   let landing = $state.raw<Landing | null>(null);
+  let solves = $state.raw(solveLog.read());
+  /** What solving this puzzle did to the stats, shown in its result. */
+  let solveResult = $state.raw<SolveResult | null>(null);
+  let celebrating = $state(false);
   /** A change of puzzle waiting for the player to confirm leaving the one in progress. */
   let leaving = $state.raw<(() => void) | null>(null);
   let toast = $state<string | null>(null);
@@ -136,7 +143,11 @@
     }
     if (solved) {
       // Only the solving move gets here, so a finished game brought back by a reload is not counted again.
-      solveLog.write(recordSolve(solveLog.read(), session.identity, session.clock.elapsed, localDate(new Date())).log);
+      const recorded = recordSolve(solves, session.identity, session.clock.elapsed, localDate(new Date()));
+      solves = recorded.log;
+      solveLog.write(solves);
+      solveResult = recorded.result;
+      celebrating = recorded.result === 'newBest' && !reducedMotion();
       resultOpen = true;
     }
   }
@@ -151,6 +162,8 @@
   function begin(start: () => void) {
     start();
     resultOpen = false;
+    solveResult = null;
+    celebrating = false;
     landing = null;
   }
 
@@ -159,6 +172,13 @@
     leaving = null;
     if (!askAgain) changeSettings({ ...settings, confirmLeave: false });
     if (start) begin(start);
+  }
+
+  // The note in the result of the puzzle on screen describes a solve that a reset deletes.
+  function resetStats() {
+    solves = [];
+    solveLog.write(solves);
+    solveResult = null;
   }
 
   function closeHelp() {
@@ -193,6 +213,7 @@
     onchoose={(d: DifficultyId) => open({ kind: 'std', difficulty: d, seed: randomSeed() })}
     oncustom={(width, height) => open({ kind: 'custom', width, height, seed: randomSeed() })}
     onresult={() => (resultOpen = true)}
+    onstats={() => (statsOpen = true)}
     onhelp={() => (helpOpen = true)}
     onsettings={() => (settingsOpen = true)}
   />
@@ -238,12 +259,17 @@
   open={resultOpen}
   {time}
   identity={session.identity}
+  result={solveResult}
   link={sharedLink}
   onclose={() => (resultOpen = false)}
   onnew={newPuzzle}
   onreplay={replay}
   onshare={share}
 />
+{#if celebrating}
+  <Confetti onend={() => (celebrating = false)} />
+{/if}
+<StatsDialog open={statsOpen} log={solves} onreset={resetStats} onclose={() => (statsOpen = false)} />
 <HowToPlayDialog open={helpOpen} twoClick={settings.twoClick} onclose={closeHelp} />
 <LeaveDialog open={leaving !== null} onleave={leave} onstay={() => (leaving = null)} />
 <SettingsDialog open={settingsOpen} {settings} onchange={changeSettings} onclose={() => (settingsOpen = false)} />

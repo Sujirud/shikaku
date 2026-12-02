@@ -17,6 +17,7 @@
     onchoose,
     oncustom,
     onresult,
+    onstats,
     onhelp,
     onsettings,
   }: {
@@ -31,6 +32,7 @@
     oncustom: (width: number, height: number) => void;
     /** Shows the result of a solved puzzle again. */
     onresult: () => void;
+    onstats: () => void;
     onhelp: () => void;
     onsettings: () => void;
   } = $props();
@@ -115,7 +117,7 @@
     {/key}
   </Popover>
 
-  <button class="btn icon" aria-label={t('stats')} {@attach tooltip()}><Icon name="stats" /></button>
+  <button class="btn icon" aria-label={t('stats')} onclick={onstats} {@attach tooltip()}><Icon name="stats" /></button>
   <button class="btn icon" aria-label={t('howToPlay')} onclick={onhelp} {@attach tooltip()}><Icon name="help" /></button>
   <button class="btn icon" aria-label={t('settings')} onclick={onsettings} {@attach tooltip()}><Icon name="settings" /></button>
 </header>

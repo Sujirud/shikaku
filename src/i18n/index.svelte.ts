@@ -47,6 +47,11 @@ export function formatTime(ms: number): string {
   return formatClock(ms, current.locale);
 }
 
+/** A count in the current language; reactive inside components. */
+export function formatCount(n: number): string {
+  return new Intl.NumberFormat(current.locale).format(n);
+}
+
 /** A ratio as a percentage in the current language; reactive inside components. */
 export function formatPercent(ratio: number): string {
   return percent(ratio, current.locale);

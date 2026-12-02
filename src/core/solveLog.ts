@@ -46,11 +46,11 @@ const bestTime = (solves: readonly Solve[]) => solves.reduce<number | null>((bes
 export type GroupStats = { group: Group; solved: number; best: number | null; average: number | null };
 
 /**
- * The stats of every group in the order the Stats dialog lists them. Free play has the four
- * difficulties, solved or not, then each custom size solved, the most recently solved first; Daily
- * has the four difficulties. Solves from every generator version count.
+ * The stats of every group in the order the Stats dialog lists them: the four difficulties of random
+ * puzzles and of daily puzzles, solved or not, and each custom size solved, the most recently solved
+ * first. Solves from every generator version count.
  */
-export function statsTable(log: SolveLog): { freePlay: GroupStats[]; daily: GroupStats[] } {
+export function statsTable(log: SolveLog): { std: GroupStats[]; custom: GroupStats[]; daily: GroupStats[] } {
   const groups = new Map<string, { group: Group; solves: Solve[] }>();
   for (const solve of log) {
     const group = groupOf(solve.identity);
@@ -69,7 +69,8 @@ export function statsTable(log: SolveLog): { freePlay: GroupStats[]; daily: Grou
   };
   const customs = [...groups.values()].map((entry) => entry.group).filter((group) => group.kind === 'custom').reverse();
   return {
-    freePlay: [...difficulties.map((d) => stats({ kind: 'std', difficulty: d.id })), ...customs.map(stats)],
+    std: difficulties.map((d) => stats({ kind: 'std', difficulty: d.id })),
+    custom: customs.map(stats),
     daily: difficulties.map((d) => stats({ kind: 'daily', difficulty: d.id })),
   };
 }

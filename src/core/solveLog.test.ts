@@ -66,7 +66,7 @@ describe('recording a solve', () => {
 });
 
 describe('stats table', () => {
-  it('shows every difficulty, then custom sizes from the most recently solved', () => {
+  it('lists every difficulty, and custom sizes from the most recently solved', () => {
     const { log } = solveAll([
       [easy('a'), 41_000],
       [easy('b'), 42_000],
@@ -76,12 +76,14 @@ describe('stats table', () => {
       [custom(20, 15, 'xyz'), 80_000],
       [daily('2026-12-01'), 30_000],
     ]);
-    const { freePlay, daily: dailyRows } = statsTable(log);
-    expect(freePlay).toEqual([
+    const { std, custom: customRows, daily: dailyRows } = statsTable(log);
+    expect(std).toEqual([
       { group: { kind: 'std', difficulty: 'easy' }, solved: 3, best: 41_000, average: 42_000 },
       { group: { kind: 'std', difficulty: 'medium' }, solved: 0, best: null, average: null },
       { group: { kind: 'std', difficulty: 'hard' }, solved: 0, best: null, average: null },
       { group: { kind: 'std', difficulty: 'expert' }, solved: 0, best: null, average: null },
+    ]);
+    expect(customRows).toEqual([
       { group: { kind: 'custom', width: 20, height: 15 }, solved: 2, best: 80_000, average: 85_000 },
       { group: { kind: 'custom', width: 15, height: 20 }, solved: 1, best: 99_000, average: 99_000 },
     ]);
@@ -98,7 +100,7 @@ describe('stats table', () => {
       { identity: easy('a'), version: OTHER_VERSION, time: 30_000, date: DAY },
       { identity: easy('a'), version: GENERATOR_VERSION, time: 40_000, date: DAY },
     ];
-    expect(statsTable(log).freePlay[0]).toMatchObject({ solved: 2, best: 30_000, average: 35_000 });
+    expect(statsTable(log).std[0]).toMatchObject({ solved: 2, best: 30_000, average: 35_000 });
   });
 });
 
