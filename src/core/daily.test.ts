@@ -40,15 +40,15 @@ describe('the puzzle a link opens', () => {
   });
 });
 
+/** Solves each daily puzzle on the date given beside it. */
+const solved = (solves: [Identity, string][]) => solves.reduce<SolveLog>((log, [identity, date]) => recordSolve(log, identity, 60_000, date).log, []);
+
 const streakOf = (log: SolveLog, today: string, difficulty: DifficultyId = 'easy') => {
   const { current, longest } = streaks(log, today).find((s) => s.difficulty === difficulty)!;
   return { current, longest };
 };
 
 describe('streaks', () => {
-  /** Solves each daily puzzle on the date given beside it. */
-  const solved = (solves: [Identity, string][]) => solves.reduce<SolveLog>((log, [identity, date]) => recordSolve(log, identity, 60_000, date).log, []);
-
   it('runs to today, or to yesterday while today is still to play, and is broken by a missed day', () => {
     const log = solved([
       [daily('2026-12-01'), '2026-12-01'],
@@ -124,7 +124,6 @@ describe('daily history', () => {
 });
 
 describe('the streak a result shows', () => {
-  const solved = (solves: [Identity, string][]) => solves.reduce<SolveLog>((log, [identity, date]) => recordSolve(log, identity, 60_000, date).log, []);
   const log = solved([
     [daily('2026-12-01'), '2026-12-01'],
     [daily('2026-12-02'), '2026-12-02'],
