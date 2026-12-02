@@ -101,9 +101,10 @@ const en = {
   nextMonth: 'Next month',
   // A day in the Daily calendar, for screen readers: its date and how many of its puzzles are solved.
   calendarDay: '{date}, {solved} of {total} solved',
-  // A difficulty card of the day chosen in the Daily calendar, for screen readers.
-  dailySolvedCard: '{difficulty}, {size}, solved in {time}, current streak {streak}',
-  dailyPlayCard: '{difficulty}, {size}, play, current streak {streak}',
+  // A difficulty card of the day chosen in the Daily calendar, for screen readers. The card's
+  // visible words come first and in their order, so speech input can name the card by what it shows.
+  dailySolvedCard: '{difficulty}, {size}, {time}, {streak}-day streak, solved',
+  dailyPlayCard: '{difficulty}, {size}, play, {streak}-day streak',
   streakHint: 'current streak · longest in Stats',
   // Beside the timer and on the Daily button while a daily puzzle is played.
   dailyOf: 'Daily · {date}',

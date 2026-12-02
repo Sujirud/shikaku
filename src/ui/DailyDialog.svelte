@@ -110,7 +110,7 @@
                 {@const solved = solvedDays.get(date) ?? {}}
                 <td
                   role="gridcell"
-                  class:today={date === today}
+                  aria-current={date === today ? 'date' : undefined}
                   tabindex={date === selected ? 0 : -1}
                   aria-selected={date === selected}
                   aria-disabled={!playable(date)}
@@ -208,7 +208,7 @@
     opacity: 0.45;
     cursor: default;
   }
-  td.today {
+  td[aria-current='date'] {
     box-shadow: inset 0 0 0 2px var(--accent);
   }
   td[aria-selected='true'] {

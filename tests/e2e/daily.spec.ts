@@ -11,7 +11,7 @@ test("today's daily puzzle opens from the calendar, counts toward its streak, an
   const daily = page.getByRole('dialog', { name: 'Daily puzzles' });
   await page.getByRole('button', { name: 'Daily' }).click();
   await expect(daily.getByRole('gridcell', { selected: true })).toHaveAccessibleName('Wednesday, 2 December 2026, 0 of 4 solved');
-  await daily.getByRole('button', { name: 'Easy, 5×5, play, current streak 1' }).click();
+  await daily.getByRole('button', { name: 'Easy, 5×5, play, 1-day streak' }).click();
   await expect(page).toHaveURL(/\?daily=2026-12-02&d=easy&v=1$/);
   await expect(page.getByRole('button', { name: 'Daily: 2 Dec' })).toBeVisible();
 
@@ -23,6 +23,6 @@ test("today's daily puzzle opens from the calendar, counts toward its streak, an
 
   await page.getByRole('button', { name: 'Daily: 2 Dec' }).click();
   await expect(daily.getByRole('gridcell', { selected: true })).toHaveAccessibleName('Wednesday, 2 December 2026, 1 of 4 solved');
-  await expect(daily.getByRole('button', { name: /^Easy, 5×5, solved in [0-9:]+, current streak 2$/ })).toBeVisible();
+  await expect(daily.getByRole('button', { name: /^Easy, 5×5, [0-9:]+, 2-day streak, solved$/ })).toBeVisible();
   expect(seen.errors).toEqual([]);
 });
