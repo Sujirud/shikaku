@@ -245,12 +245,8 @@
     .timer {
       padding: 4px 9px;
     }
-    .bar :global(.btn) {
-      height: 36px;
-    }
-    .bar :global(.btn.icon),
     .daily {
-      width: 36px;
+      width: var(--control-height);
       padding: 0;
     }
     .daily .label {

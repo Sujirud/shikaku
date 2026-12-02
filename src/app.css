@@ -20,6 +20,8 @@
 
   --bar-height: 56px;
   --bottom-height: 64px;
+  /* Buttons, fields and segmented controls share one height, so controls side by side line up. */
+  --control-height: 40px;
   --radius-button: 10px;
 
   color-scheme: light;
@@ -44,6 +46,12 @@
   --clue-aim: #2b2745;
   /* The outline of a piece that breaks a rule. */
   --dash: rgb(43 39 69 / 0.7);
+}
+
+@media (max-width: 639px) {
+  :root {
+    --control-height: 36px;
+  }
 }
 
 /* Light values above are the base. Dark applies from the system preference unless the theme is forced to light, or when it is forced to dark. */
@@ -163,7 +171,7 @@ dialog {
 
 /* Text and number fields, in popovers and dialogs. */
 .input {
-  height: 40px;
+  height: var(--control-height);
   padding: 0 10px;
   border: 2px solid var(--line);
   border-radius: var(--radius-button);
@@ -183,7 +191,7 @@ dialog {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 40px;
+  height: var(--control-height);
   padding: 0 14px;
   border: 0;
   border-radius: var(--radius-button);
@@ -215,7 +223,7 @@ dialog {
   box-shadow: 0 1px 0 var(--accent-lip);
 }
 .btn.icon {
-  width: 40px;
+  width: var(--control-height);
   padding: 0;
 }
 
