@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
+  import Tabs from './Tabs.svelte';
   import Board from '../board/Board.svelte';
   import { spanX } from '../board/geometry';
   import type { Piece } from '../core/game';
@@ -40,7 +41,6 @@
   /** Small enough that the whole dialog fits a phone screen without scrolling. */
   const MAX_CELL = 24;
 
-  const id = $props.id();
   /** The width one example board has room for. */
   let room = $state(0);
   const cell = $derived(Math.min(MAX_CELL, room / spanX(example.width)));
@@ -49,7 +49,6 @@
   type Input = (typeof inputs)[number];
   // Opens on the way this device is most likely played.
   let input = $state<Input>(matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse');
-  let tabs = $state<HTMLButtonElement[]>([]);
 
   /** What each control does, then how: in words, or as the keys to press. */
   type Row = { what: string; how: string | string[] };
@@ -79,17 +78,6 @@
       ],
     };
   });
-
-  // Tabs: the arrow keys, Home and End move between them, and the one chosen is the one Tab reaches.
-  function onkeydown(e: KeyboardEvent) {
-    const at = inputs.indexOf(input);
-    const next = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: inputs.length - 1 }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    const index = (next + inputs.length) % inputs.length;
-    input = inputs[index];
-    tabs[index]?.focus();
-  }
 </script>
 
 <Dialog {open} title={t('howToPlay')} focusTitle {onclose}>
@@ -104,49 +92,27 @@
     <div class="room" bind:clientWidth={room}></div>
   </div>
 
-  <div class="segmented" role="tablist" aria-label={t('controls')}>
-    {#each inputs as each, i (each)}
-      <button
-        id="{id}-{each}-tab"
-        class="segment"
-        class:selected={each === input}
-        role="tab"
-        aria-selected={each === input}
-        aria-controls="{id}-{each}"
-        tabindex={each === input ? 0 : -1}
-        onclick={() => (input = each)}
-        {onkeydown}
-        bind:this={tabs[i]}
-      >
-        {t(each)}
-      </button>
-    {/each}
-  </div>
-
-  <!-- Every panel takes the same place, so the dialog keeps its height whichever is shown. -->
-  <div class="panels">
-    {#each inputs as each (each)}
-      <div id="{id}-{each}" class="panel" class:shown={each === input} role="tabpanel" aria-labelledby="{id}-{each}-tab">
-        <dl>
-          {#each rows[each] as row (row.what)}
-            <div class="row">
-              <dt>{row.what}</dt>
-              <dd>
-                {#if typeof row.how === 'string'}
-                  {row.how}
-                {:else}
-                  {#each row.how as key (key)}<kbd>{key}</kbd>{/each}
-                {/if}
-              </dd>
-            </div>
-          {/each}
-        </dl>
-        {#if each !== 'keyboard' && !twoClick}
-          <p class="tip">{t('twoClickTip')}</p>
-        {/if}
-      </div>
-    {/each}
-  </div>
+  <Tabs label={t('controls')} tabs={inputs.map((value) => ({ value, label: t(value) }))} bind:selected={input}>
+    {#snippet panel(each: Input)}
+      <dl>
+        {#each rows[each] as row (row.what)}
+          <div class="row">
+            <dt>{row.what}</dt>
+            <dd>
+              {#if typeof row.how === 'string'}
+                {row.how}
+              {:else}
+                {#each row.how as key (key)}<kbd>{key}</kbd>{/each}
+              {/if}
+            </dd>
+          </div>
+        {/each}
+      </dl>
+      {#if each !== 'keyboard' && !twoClick}
+        <p class="tip">{t('twoClickTip')}</p>
+      {/if}
+    {/snippet}
+  </Tabs>
 
   <button class="btn primary done" onclick={onclose}>{t('done')}</button>
 </Dialog>
@@ -174,25 +140,6 @@
   .room {
     grid-area: 2 / 1;
     height: 0;
-  }
-
-  .segmented {
-    display: flex;
-  }
-  .segment {
-    flex: 1;
-  }
-
-  .panels {
-    display: grid;
-    margin-top: 12px;
-  }
-  .panel {
-    grid-area: 1 / 1;
-    visibility: hidden;
-  }
-  .panel.shown {
-    visibility: visible;
   }
 
   dl {

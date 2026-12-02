@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Dialog from './Dialog.svelte';
+  import ConfirmDialog from './ConfirmDialog.svelte';
   import { t } from '../i18n/index.svelte';
 
   let {
@@ -14,47 +14,32 @@
     onstay: () => void;
   } = $props();
 
+  // Each question starts unticked.
   let dontAsk = $state(false);
 </script>
 
-<!-- Cancel comes first, so it takes the focus: the choice that loses nothing. -->
-<Dialog
+<ConfirmDialog
   {open}
   title={t('leaveTitle')}
-  onclose={() => {
-    // Cancel and Leave close it through `open`; Esc or a click outside closes it while `open` is
-    // still true, which means staying.
-    if (open) onstay();
+  message={t('leaveMessage')}
+  confirm={t('leave')}
+  onconfirm={() => {
+    const askAgain = !dontAsk;
     dontAsk = false;
+    onleave(askAgain);
+  }}
+  oncancel={() => {
+    dontAsk = false;
+    onstay();
   }}
 >
-  <p class="message">{t('leaveMessage')}</p>
-  <div class="actions">
-    <button class="btn" onclick={onstay}>{t('cancel')}</button>
-    <button class="btn primary" onclick={() => onleave(!dontAsk)}>{t('leave')}</button>
-  </div>
   <label class="dont-ask">
     <input class="checkbox" type="checkbox" bind:checked={dontAsk} />
     {t('dontAskAgain')}
   </label>
-</Dialog>
+</ConfirmDialog>
 
 <style>
-  .message {
-    margin: 0;
-    text-align: center;
-    font-size: 17px;
-  }
-
-  .actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 20px;
-  }
-  .actions .btn {
-    flex: 1;
-  }
-
   .dont-ask {
     display: flex;
     align-items: center;
