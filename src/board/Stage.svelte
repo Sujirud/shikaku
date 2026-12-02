@@ -19,7 +19,7 @@
     pieces,
     highlightErrors,
     landing,
-    locked,
+    solved,
     twoClick,
     onaction,
     children,
@@ -31,8 +31,8 @@
     pieces: Piece[];
     highlightErrors: boolean;
     landing: Landing | null;
-    /** A solved board takes no drawing. */
-    locked: boolean;
+    /** A solved board takes no drawing, and its pieces celebrate. */
+    solved: boolean;
     /** Two-click select: taps choose two corners, and dragging on the board moves it. */
     twoClick: boolean;
     onaction: (action: GameAction) => void;
@@ -182,7 +182,7 @@
     const p = stagePoint(e);
     const onBoard = p.x >= box.x && p.x < box.x + box.width && p.y >= box.y && p.y < box.y + box.height;
     // Space turns any press into moving the board, and a solved board takes no changes.
-    const edits = onBoard && !spaceHeld && !locked;
+    const edits = onBoard && !spaceHeld && !solved;
     // The keyboard carries on from the last cell pressed.
     if (onBoard && !spaceHeld) cursor = cellUnder(p);
     // With two-click select, a press on the board is a tap or moves the board: it never drags out a rectangle.
@@ -283,7 +283,7 @@
 
   /** Space or Enter: starts a rectangle at the cursor, or places the one started. */
   function confirm() {
-    if (locked) return;
+    if (solved) return;
     if (!aim) {
       fingerAim = false;
       corner = null;
@@ -437,6 +437,7 @@
           {pieces}
           {highlightErrors}
           {landing}
+          {solved}
           {pending}
           sizeTag={!fingerTag}
           cursor={showCursor ? cursor : null}

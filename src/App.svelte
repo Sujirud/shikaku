@@ -235,7 +235,7 @@
     pieces={game.pieces}
     highlightErrors={settings.highlightErrors}
     {landing}
-    locked={game.solved}
+    solved={game.solved}
     twoClick={settings.twoClick}
     {onaction}
   >

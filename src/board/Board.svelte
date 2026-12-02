@@ -23,6 +23,7 @@
     pieces,
     highlightErrors = false,
     landing = null,
+    solved = false,
     pending = null,
     sizeTag = true,
     cursor = null,
@@ -35,6 +36,8 @@
     highlightErrors?: boolean;
     /** Plays on the piece and its clues whenever a new one is given. */
     landing?: Landing | null;
+    /** The puzzle is solved: as it becomes solved, or shows up solved, a wave runs over its pieces. */
+    solved?: boolean;
     /** What releasing the pointer would do, shown as a preview. */
     pending?: PieceAction | null;
     /** Shows the aim's size in the middle of its rectangle; off while a finger covers that spot. */
@@ -60,9 +63,20 @@
   const statuses = $derived(highlightErrors ? pieces.map((p) => pieceStatus(puzzle.clues, p)) : null);
 
   /**
+   * The transform origin that makes an element whose top-left cell is `at` scale with `piece`: the
+   * piece's centre, so a clue moves with its piece instead of growing in place.
+   */
+  function centreOf(piece: Rect, at: Cell, size: number) {
+    const pitchX = size * (1 + GAP);
+    const pitchY = size * (1 + GAP + LIP);
+    const x = (piece.x - at.x) * pitchX + (piece.w * pitchX - size * GAP) / 2;
+    const y = (piece.y - at.y) * pitchY + (piece.h * pitchY - size * (GAP + LIP)) / 2;
+    return `${x}px ${y}px`;
+  }
+
+  /**
    * Moves an element of the piece that just landed, the piece itself or one of its clues, as
-   * `landing` says. `at` is the element's top-left cell, so a clue scales about the piece's centre
-   * and moves with it instead of growing in place.
+   * `landing` says. `at` is the element's top-left cell.
    */
   function landed(at: Cell, within: (placed: Rect) => boolean): Attachment<HTMLElement> {
     return (element) => {
@@ -76,11 +90,7 @@
         // From a little small to a little past full size, then back: by about the same distance in
         // cells whatever the piece's size, so big pieces do not balloon.
         const longest = Math.max(piece.w, piece.h);
-        const pitchX = size * (1 + GAP);
-        const pitchY = size * (1 + GAP + LIP);
-        const centreX = (piece.x - at.x) * pitchX + (piece.w * pitchX - size * GAP) / 2;
-        const centreY = (piece.y - at.y) * pitchY + (piece.h * pitchY - size * (GAP + LIP)) / 2;
-        const transformOrigin = `${centreX}px ${centreY}px`;
+        const transformOrigin = centreOf(piece, at, size);
         element.animate(
           [
             { transform: `scale(${1 - 0.2 / longest})`, transformOrigin, easing: 'ease-out' },
@@ -96,6 +106,35 @@
           { duration: 360, easing: 'ease-in-out' },
         );
       }
+    };
+  }
+
+  /**
+   * The wave over a solved board: each piece brightens and pops a little less than a landing, one
+   * after another from the top-left corner to the bottom-right, and a clue moves with its piece
+   * (`clue` is its cell). With reduced motion only the light moves. It starts once the last
+   * piece's landing is over, and crosses any board in the same time.
+   */
+  function waved(piece: Rect | undefined, clue?: Cell): Attachment<HTMLElement> {
+    return (element) => {
+      if (!solved || !piece) return;
+      // Only becoming solved plays it: zooming or moving afterwards must not.
+      untrack(() => {
+        const reduced = reducedMotion();
+        if (clue && reduced) return;
+        const along = (piece.x + piece.w / 2 + piece.y + piece.h / 2) / (puzzle.width + puzzle.height);
+        const transformOrigin = centreOf(piece, clue ?? piece, cell);
+        const pop = (scale: number) => (reduced ? {} : { transform: `scale(${scale})`, transformOrigin });
+        const light = (brightness: number) => (clue ? {} : { filter: `brightness(${brightness})` });
+        element.animate(
+          [
+            { ...pop(1), ...light(1) },
+            { ...pop(1 + 0.07 / Math.max(piece.w, piece.h)), ...light(1.3), offset: 0.4 },
+            { ...pop(1), ...light(1) },
+          ],
+          { duration: 500, delay: 300 + 600 * along, easing: 'ease-in-out' },
+        );
+      });
     };
   }
 </script>
@@ -127,6 +166,7 @@
       style:--h={p.h}
       style:--color="var(--piece-{p.color})"
       {@attach landed(p, (placed) => sameRect(placed, p))}
+      {@attach waved(p)}
     ></div>
   {/each}
 
@@ -151,6 +191,7 @@
       style:--w="1"
       style:--h="1"
       {@attach landed(c, (placed) => contains(placed, c.x, c.y))}
+      {@attach waved(owner >= 0 ? pieces[owner] : undefined, c)}
     >
       {wrongSize ? t('wrongSize', { area: pieces[owner].w * pieces[owner].h, clue: c.n }) : c.n}
     </div>
