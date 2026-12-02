@@ -3,6 +3,7 @@
 import { type DifficultyId, difficulties } from './core/difficulty';
 import { MAX_SIDE } from './core/identity';
 import { readGame, type SavedGame, storeGame } from './core/savedGame';
+import { readLog, type SolveLog, storeLog } from './core/solveLog';
 import { storedValue } from './core/storage';
 import { languages } from './i18n/index.svelte';
 
@@ -110,4 +111,18 @@ const storedGame = storedValue<unknown>({
 export const savedGame = {
   read: (): SavedGame | null => readGame(storedGame.read()),
   write: (game: SavedGame) => storedGame.write(storeGame(game)),
+};
+
+// Read through `readLog`, which leaves out broken solves one by one.
+const storedSolves = storedValue<unknown>({
+  key: 'shikaku.solves',
+  version: 1,
+  migrations: [],
+  parse: (data) => data,
+  initial: () => [],
+});
+
+export const solveLog = {
+  read: (): SolveLog => readLog(storedSolves.read()),
+  write: (log: SolveLog) => storedSolves.write(storeLog(log)),
 };

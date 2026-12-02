@@ -21,7 +21,7 @@ Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 
 To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file. Mobile browsers handle saved pages poorly, so on a phone play on the website.
 
-The game keeps its data (your settings, the game in progress, the last difficulty and custom size, and whether How to play has been seen) in the browser only. A reload or a later visit carries on with the game where it was left, time included; a link to another puzzle asks first if leaving would lose progress. The website and a copy opened from disk each keep their own, so they do not see each other's data.
+The game keeps its data (your settings, the game in progress, the puzzles you have solved with their times, the last difficulty and custom size, and whether How to play has been seen) in the browser only. A reload or a later visit carries on with the game where it was left, time included; a link to another puzzle asks first if leaving would lose progress. The website and a copy opened from disk each keep their own, so they do not see each other's data.
 
 ## Develop
 

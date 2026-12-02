@@ -15,14 +15,16 @@
   import { modals } from './ui/modals.svelte';
   import { applyPageSettings } from './ui/pageSettings';
   import { playSound, setSound } from './ui/sound';
+  import { localDate } from './core/calendar';
   import type { DifficultyId } from './core/difficulty';
   import { feedbackFor } from './core/feedback';
   import { canClear, canRedo, canUndo, type GameAction, hasProgress } from './core/game';
   import { GENERATOR_VERSION } from './core/generator';
   import { type Identity, identityKey, randomSeed, withSeed } from './core/identity';
+  import { recordSolve } from './core/solveLog';
   import { formatTime, t } from './i18n/index.svelte';
   import { canShare, linkedPuzzle, shareLink, showInAddressBar } from './link';
-  import { flags, savedGame, type Settings, settings as storedSettings } from './persist';
+  import { flags, savedGame, type Settings, settings as storedSettings, solveLog } from './persist';
   import { Session } from './session.svelte';
 
   /** How often the time played is saved while the clock runs; every other change is saved at once. */
@@ -125,7 +127,11 @@
       // Pieces brought back by undo or redo do not land again.
       landing = feedback.placed && { piece: feedback.placed, motion: feedback.cue === 'wrong' ? 'shake' : 'pop' };
     }
-    if (solved) resultOpen = true;
+    if (solved) {
+      // Only the solving move gets here, so a finished game brought back by a reload is not counted again.
+      solveLog.write(recordSolve(solveLog.read(), session.identity, session.clock.elapsed, localDate(new Date())).log);
+      resultOpen = true;
+    }
   }
 
   /** Every way to change puzzle, Replay included, comes here; progress that would be lost asks first. */
