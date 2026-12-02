@@ -28,11 +28,12 @@
   import { canShare, linkedPuzzle, shareLink, showInAddressBar } from './link';
   import { flags, savedGame, type Settings, settings as storedSettings, solveLog } from './persist';
   import { Session } from './session.svelte';
+  import { today } from './today.svelte';
 
   /** How often the time played is saved while the clock runs; every other change is saved at once. */
   const SAVE_EVERY = 5000;
 
-  const link = linkedPuzzle();
+  const link = linkedPuzzle(today.date);
   const saved = savedGame.read();
   // The saved game comes back where it was left. A link to another puzzle then changes puzzle like
   // any other way (at the end of this script), so it asks first when progress would be lost.

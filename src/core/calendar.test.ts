@@ -1,9 +1,37 @@
-import { describe, expect, it } from 'vitest';
-import { localDate } from './calendar';
+import { expect, it } from 'vitest';
+import { localDate, nextDayStart } from './calendar';
+import { addDays, at, inEachZone } from './timeZones';
 
-describe('localDate', () => {
-  it('names the day on the device calendar, padded', () => {
-    expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-    expect(localDate(new Date(2026, 11, 31, 0, 0))).toBe('2026-12-31');
+const HOUR = 3_600_000;
+
+inEachZone(({ short, long }) => {
+  it('makes the clocks change on the days these tests count on', () => {
+    expect(nextDayStart(at(short, 12)).getTime() - at(short, 0).getTime()).toBe(23 * HOUR);
+    expect(nextDayStart(at(long, 12)).getTime() - at(long, 0).getTime()).toBe(25 * HOUR);
+  });
+
+  it('dates a moment by the device calendar, at either end of a day', () => {
+    expect(localDate(at('2026-01-05', 23, 59))).toBe('2026-01-05');
+    expect(localDate(new Date(at('2027-01-01', 0).getTime() - 1))).toBe('2026-12-31');
+    expect(localDate(at('2027-01-01', 0))).toBe('2027-01-01');
+  });
+
+  it('dates every moment of a 23-hour and a 25-hour day as that day', () => {
+    for (const date of [short, long]) {
+      const end = nextDayStart(at(date, 12)).getTime();
+      for (let moment = at(date, 0).getTime(); moment < end; moment += HOUR / 4) expect(localDate(new Date(moment))).toBe(date);
+      expect(localDate(new Date(end))).toBe(addDays(date, 1));
+    }
+  });
+
+  it('finds the moment the date changes, however long the day', () => {
+    const moments = [short, long, '2026-12-31', '2028-02-28', '2028-02-29'].flatMap((date) =>
+      [-1, 0, 1].flatMap((days) => [0, 1, 2, 3, 12, 23].map((hour) => at(addDays(date, days), hour, 30))),
+    );
+    for (const moment of moments) {
+      const next = nextDayStart(moment);
+      expect(localDate(next)).toBe(addDays(localDate(moment), 1));
+      expect(localDate(new Date(next.getTime() - 1))).toBe(localDate(moment));
+    }
   });
 });

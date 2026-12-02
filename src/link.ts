@@ -1,9 +1,11 @@
 // The address bar and shared links name the puzzle being played.
+import { openedOn } from './core/daily';
 import { type Identity, type PuzzleLink, parseQuery, toQuery } from './core/identity';
 
-/** The puzzle a link opened the page with, if any. */
-export function linkedPuzzle(): PuzzleLink | null {
-  return parseQuery(location.search);
+/** The puzzle the page's link opens on the device's date, if any. */
+export function linkedPuzzle(today: string): PuzzleLink | null {
+  const link = parseQuery(location.search);
+  return link && openedOn(link, today);
 }
 
 /** Points the address bar at the puzzle without adding a history entry, so Back leaves the game. */

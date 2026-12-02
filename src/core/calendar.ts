@@ -16,3 +16,8 @@ export function localDate(moment: Date): string {
   const pad = (n: number, width: number) => String(n).padStart(width, '0');
   return `${pad(moment.getFullYear(), 4)}-${pad(moment.getMonth() + 1, 2)}-${pad(moment.getDate(), 2)}`;
 }
+
+/** The moment the device's date next changes. Where the clocks skip midnight, the day starts when they land. */
+export function nextDayStart(moment: Date): Date {
+  return new Date(moment.getFullYear(), moment.getMonth(), moment.getDate() + 1);
+}

@@ -41,3 +41,16 @@ test('tells the player when a link comes from another version of the generator',
   await expect(page.getByRole('status').filter({ hasText: 'another version' })).toHaveCount(1);
   await expect(page.getByRole('application', { name: /Puzzle board/ })).toHaveAccessibleName('Puzzle board, 5 by 5');
 });
+
+test("opens today's daily puzzle for a link to a day still to come, and ignores one from before the first", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
+  const board = page.getByRole('application', { name: /Puzzle board/ });
+  await page.goto(`${appUrl}?daily=2027-01-15&d=medium&v=1`);
+  await expect(page).toHaveURL(/\?daily=2026-12-02&d=medium&v=1$/);
+  await expect(board).toHaveAccessibleName('Puzzle board, 8 by 8');
+
+  // Nothing to open: the game in progress, today's daily, comes back.
+  await page.goto(`${appUrl}?daily=2026-11-29&d=hard&v=1`);
+  await expect(board).toHaveAccessibleName('Puzzle board, 8 by 8');
+  await expect(page).toHaveURL(/\?daily=2026-12-02&d=medium&v=1$/);
+});
