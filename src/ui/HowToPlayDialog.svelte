@@ -41,8 +41,9 @@
   const MAX_CELL = 24;
 
   const id = $props.id();
-  let sideWidth = $state(0);
-  const cell = $derived(Math.min(MAX_CELL, sideWidth / spanX(example.width)));
+  /** The width one example board has room for. */
+  let room = $state(0);
+  const cell = $derived(Math.min(MAX_CELL, room / spanX(example.width)));
 
   const inputs = ['mouse', 'touch', 'keyboard'] as const;
   type Input = (typeof inputs)[number];
@@ -95,9 +96,12 @@
   <p class="rule">{t('howToPlayRule')}</p>
 
   <div class="example" role="img" aria-label={t('howToPlayExample')}>
-    <div class="side" bind:clientWidth={sideWidth}><Board puzzle={example} pieces={[]} {cell} /></div>
+    <div class="side"><Board puzzle={example} pieces={[]} {cell} /></div>
     <span class="arrow"><Icon name="arrowRight" size={22} /></span>
     <div class="side"><Board puzzle={example} pieces={solution} {cell} /></div>
+    <!-- Measured instead of a board's column: it has no height, so the boards growing to fit cannot
+         resize it and set off another round of measuring in the same frame. -->
+    <div class="room" bind:clientWidth={room}></div>
   </div>
 
   <div class="segmented" role="tablist" aria-label={t('controls')}>
@@ -157,7 +161,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
+    column-gap: 8px;
     margin: 14px 0 16px;
   }
   .side {
@@ -166,6 +170,10 @@
   }
   .arrow {
     color: var(--muted);
+  }
+  .room {
+    grid-area: 2 / 1;
+    height: 0;
   }
 
   .segmented {
