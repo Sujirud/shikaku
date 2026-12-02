@@ -21,9 +21,11 @@ Online at **https://sujirud.github.io/shikaku/**, on desktop and mobile.
 - Changing puzzle (New Puzzle, a seed, Replay, another difficulty, Custom or a daily puzzle) while one is in progress asks before throwing the pieces away. "Don't ask again" turns that off; Settings turns it back on.
 - The address bar always names the puzzle being played, and Share copies a link that opens the same puzzle for anyone. The ^ next to New Puzzle shows the puzzle's seed and plays any seed you type.
 
-To play offline on a desktop computer, save that page with the browser's Save Page As (it is a single self-contained HTML file) or build it yourself with `npm run build`, then double-click the saved file. Mobile browsers handle saved pages poorly, so on a phone play on the website.
+It runs in current Chrome, Edge, Firefox and Safari on a desktop computer, and in Safari (iOS 17 and later) and Chrome on phones.
 
-The game keeps its data (your settings, the game in progress, the puzzles you have solved with their times, the last difficulty and custom size, and whether How to play has been seen) in the browser only. A reload or a later visit carries on with the game where it was left, time included; a link to another puzzle asks first if leaving would lose progress. The website and a copy opened from disk each keep their own, so they do not see each other's data.
+To play offline on a desktop computer, save the page from the website with Save Page As (Ctrl+S, or ⌘S on a Mac) and choose the format that saves the HTML alone: “Webpage, HTML Only” in Chrome and Edge, “Web Page, HTML only” in Firefox, “Page Source” in Safari. The game is one self-contained HTML file, so that saved file is the whole game; double-click it to play. `npm run build` makes the same file as `dist/index.html`. Mobile browsers handle saved pages poorly, so on a phone play on the website.
+
+The game keeps its data (your settings, the game in progress, the puzzles you have solved with their times, the last difficulty and custom size, and whether How to play has been seen) in the browser only, and sends nothing anywhere: no cookies, no analytics, and no requests beyond loading the page itself. A reload or a later visit carries on with the game where it was left, time included; a link to another puzzle asks first if leaving would lose progress. The website and a copy opened from disk each keep their own, so they do not see each other's data.
 
 ## Develop
 
