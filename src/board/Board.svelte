@@ -242,11 +242,16 @@
   }
 
   /* A focus-coloured ring a little further out than the aim's, so it shows on the aim's edge too.
-     It is the board's focus indicator, so the board itself draws no outline. */
+     It is the board's focus indicator, so the board itself draws no outline. The focus colour is
+     close to some piece colours, so thin dark edges on both sides keep it visible over a piece. */
   .cursor {
     --border: max(2px, calc(var(--c) * 0.06));
     --out: calc(var(--border) + var(--c) * 0.05);
+    --edge: max(1px, calc(var(--c) * 0.015));
     --color: var(--focus);
+    box-shadow:
+      0 0 0 var(--edge) var(--clue-on-piece),
+      inset 0 0 0 var(--edge) var(--clue-on-piece);
     pointer-events: none;
   }
   .board:focus-visible {
