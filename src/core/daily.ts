@@ -6,7 +6,7 @@ import { type Identity, identityKey, type PuzzleLink } from './identity';
 import type { SolveLog } from './solveLog';
 
 /** The day of the first daily puzzles. */
-export const FIRST_DAILY = '2026-11-30';
+export const FIRST_DAILY = '2026-12-01';
 
 /**
  * The puzzle a link opens on a date. A daily puzzle from before the first day opens nothing, as does

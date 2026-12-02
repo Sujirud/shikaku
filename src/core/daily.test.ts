@@ -20,8 +20,8 @@ describe('the puzzle a link opens', () => {
     for (const query of ['?d=hard&s=abc&v=1', '?w=20&h=15&s=abc', '?d=easy&s=x&v=7']) expect(opens(query)).toEqual(parseQuery(query));
   });
 
-  it('opens the daily puzzle of today and of every day back to the first, 30 November 2026', () => {
-    for (const date of [today, '2026-12-01', '2026-11-30'])
+  it('opens the daily puzzle of today and of every day back to the first, 1 December 2026', () => {
+    for (const date of [today, '2026-12-01'])
       expect(opens(`?daily=${date}&d=hard&v=1`)).toEqual({ identity: daily(date, 'hard'), version: 1 });
   });
 
@@ -31,12 +31,12 @@ describe('the puzzle a link opens', () => {
   });
 
   it('opens nothing for a day before the first daily puzzle or a day that does not exist', () => {
-    for (const date of ['2026-11-29', '2025-12-02', '2027-02-29', '2026-12-32']) expect(opens(`?daily=${date}&d=easy`)).toBeNull();
+    for (const date of ['2026-11-30', '2025-12-02', '2027-02-29', '2026-12-32']) expect(opens(`?daily=${date}&d=easy`)).toBeNull();
   });
 
   it("opens no daily puzzle while the device's date is before the first one", () => {
-    expect(opens('?daily=2026-11-30&d=easy', '2026-11-29')).toBeNull();
-    expect(opens('?d=easy&s=abc', '2026-11-29')).toEqual(parseQuery('?d=easy&s=abc'));
+    expect(opens('?daily=2026-12-01&d=easy', '2026-11-30')).toBeNull();
+    expect(opens('?d=easy&s=abc', '2026-11-30')).toEqual(parseQuery('?d=easy&s=abc'));
   });
 });
 
@@ -127,7 +127,7 @@ describe('the streak a result shows', () => {
   const log = solved([
     [daily('2026-12-01'), '2026-12-01'],
     [daily('2026-12-02'), '2026-12-02'],
-    [daily('2026-11-30', 'hard'), '2026-12-02'],
+    [daily('2026-12-01', 'hard'), '2026-12-02'],
   ]);
 
   it("is the difficulty's current streak for a daily puzzle solved on its day", () => {
@@ -136,7 +136,7 @@ describe('the streak a result shows', () => {
   });
 
   it('is shown for no other puzzle: played back later, not solved, or not daily', () => {
-    expect(streakFor(log, daily('2026-11-30', 'hard'), '2026-12-02')).toBeNull();
+    expect(streakFor(log, daily('2026-12-01', 'hard'), '2026-12-02')).toBeNull();
     expect(streakFor(log, daily('2026-12-02', 'medium'), '2026-12-02')).toBeNull();
     expect(streakFor(log, { kind: 'std', difficulty: 'easy', seed: 'a' }, '2026-12-02')).toBeNull();
   });

@@ -50,7 +50,7 @@ test("opens today's daily puzzle for a link to a day still to come, and ignores 
   await expect(board).toHaveAccessibleName('Puzzle board, 8 by 8');
 
   // Nothing to open: the game in progress, today's daily, comes back.
-  await page.goto(`${appUrl}?daily=2026-11-29&d=hard&v=1`);
+  await page.goto(`${appUrl}?daily=2026-11-30&d=hard&v=1`);
   await expect(board).toHaveAccessibleName('Puzzle board, 8 by 8');
   await expect(page).toHaveURL(/\?daily=2026-12-02&d=medium&v=1$/);
 });
