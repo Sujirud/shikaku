@@ -14,13 +14,17 @@ test('a first visit starts with How to play, and the clock waits until it is clo
   await expect(help).toBeHidden();
   await expect(timer).not.toHaveText('0:00', { timeout: 3000 });
 
-  // Later visits go straight to the board; the ? button opens it any time.
+  // Later visits go straight to the board; the ? button opens it any time, and Esc or the close
+  // button in its corner closes it.
   await page.reload();
   await expect(page.getByRole('application', { name: /Puzzle board/ })).toBeVisible();
   await expect(help).toBeHidden();
   await page.getByRole('button', { name: 'How to play' }).click();
   await expect(help).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await help.getByRole('button', { name: 'Close' }).click();
   await expect(help).toBeHidden();
   expect(seen.errors).toEqual([]);
 });

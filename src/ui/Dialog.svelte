@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Icon from './Icon.svelte';
   import { modals } from './modals.svelte';
+  import { tooltip } from './tooltip';
+  import { t } from '../i18n/index.svelte';
 
   let {
     open,
@@ -16,7 +19,7 @@
      * and Tab walks down from it.
      */
     focusTitle?: boolean;
-    /** Called however the dialog closes: Esc, a click outside, or `open` turning false. */
+    /** Called however the dialog closes: the close button, Esc, a click outside, or `open` turning false. */
     onclose: () => void;
     children: Snippet;
   } = $props();
@@ -59,6 +62,11 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <h2 id="{id}-title" tabindex={focusTitle ? -1 : undefined} bind:this={heading}>{title}</h2>
     {@render children()}
+    <!-- Last in the Tab order, though it shows in the corner: the dialog starts on its first control
+         (the choice that loses nothing) or on its title. -->
+    <button class="btn icon plain close" aria-label={t('close')} onclick={() => dialog?.close()} {@attach tooltip()}>
+      <Icon name="close" />
+    </button>
   </div>
 </dialog>
 
@@ -79,16 +87,31 @@
   }
 
   .content {
+    /* The middle of the close button: on the title's first line (the 24px padding + half its 32px
+       line), and far enough in that its icon, about 12px wide, ends on the content's right edge. */
+    --close-y: 40px;
+    --close-x: 30px;
+    position: relative;
     padding: 24px;
   }
 
   h2 {
     margin: 0 0 16px;
+    /* As much room on the left as the close button takes on the right, so the title stays centred
+       and wraps before it reaches the button. */
+    padding-inline: calc(var(--close-x) + var(--control-height) / 2 - 24px + 8px);
     text-align: center;
     font-size: 24px;
+    line-height: 32px;
   }
   /* Only a starting point for Tab, not a control. */
   h2:focus {
     outline: none;
+  }
+
+  .close {
+    position: absolute;
+    top: calc(var(--close-y) - var(--control-height) / 2);
+    right: calc(var(--close-x) - var(--control-height) / 2);
   }
 </style>

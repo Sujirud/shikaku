@@ -226,6 +226,20 @@ dialog {
   width: var(--control-height);
   padding: 0;
 }
+/* Only its icon, with no face or lip, even when pressed: a dialog's close button, which stays out of
+   the way of the dialog's own buttons. */
+.btn.plain,
+.btn.plain:active:not(:disabled) {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+.btn.plain {
+  color: var(--muted);
+}
+.btn.plain:hover {
+  color: var(--text);
+}
 
 /* A row of choices in one rounded track as tall as a button, the chosen one raised in the accent
    colour. Its lip takes room below it, so the track's bottom padding adds the lip: the space that

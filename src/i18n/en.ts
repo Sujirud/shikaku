@@ -32,6 +32,7 @@ const en = {
   haptics: 'Haptics',
   confirmLeave: 'Confirm before leaving a puzzle',
   done: 'Done',
+  close: 'Close',
   howToPlayRule: 'Divide the grid into rectangles. Each holds exactly one number, equal to its area.',
   howToPlayExample: 'A small puzzle, and the same puzzle solved',
   controls: 'Controls',
