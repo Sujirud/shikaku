@@ -2,7 +2,7 @@ import { type DateStyle, formatClock, formatDate as dateIn, formatPercent as per
 import en from './en';
 
 export type MessageKey = keyof typeof en;
-export type Messages = Record<MessageKey, string>;
+type Messages = Record<MessageKey, string>;
 
 export type Language = {
   code: string;

@@ -6,13 +6,13 @@ import { GENERATOR_VERSION } from './generator';
 import { type Identity, identityKey, parseQuery, toQuery } from './identity';
 
 /** A puzzle's first solve: the puzzle and the generator version that made it, the time taken and the local date it was finished. */
-export type Solve = { identity: Identity; version: number; time: number; date: string };
+type Solve = { identity: Identity; version: number; time: number; date: string };
 
 /** Solves in the order they happened. */
 export type SolveLog = readonly Solve[];
 
 /** Stats are kept per group: each difficulty of random puzzles, each custom size (20×15 is not 15×20), each daily difficulty. */
-export type Group = { kind: 'std' | 'daily'; difficulty: DifficultyId } | { kind: 'custom'; width: number; height: number };
+type Group = { kind: 'std' | 'daily'; difficulty: DifficultyId } | { kind: 'custom'; width: number; height: number };
 
 function groupOf(id: Identity): Group {
   return id.kind === 'custom' ? { kind: 'custom', width: id.width, height: id.height } : { kind: id.kind, difficulty: id.difficulty };

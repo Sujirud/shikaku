@@ -21,7 +21,7 @@ export function openedOn(link: PuzzleLink, today: string): PuzzleLink | null {
 }
 
 /** For one difficulty: the days in a row that end today or yesterday, and the most days in a row ever. */
-export type DailyStreak = { difficulty: DifficultyId; current: number; longest: number };
+type DailyStreak = { difficulty: DifficultyId; current: number; longest: number };
 
 /**
  * Each difficulty's streak: days in a row whose daily puzzle was solved on its own date. A day played
