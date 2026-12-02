@@ -227,16 +227,20 @@ dialog {
   padding: 0;
 }
 
-/* A row of choices in one rounded track, the chosen one raised in the accent colour. */
+/* A row of choices in one rounded track as tall as a button, the chosen one raised in the accent
+   colour. Its lip takes room below it, so the track's bottom padding adds the lip: the space that
+   shows under the chosen one matches the space above it, as the board's rows add the cells' lip. */
 .segmented {
+  --choice-lip: 2px;
   display: inline-flex;
-  padding: 3px;
+  height: var(--control-height);
+  padding: 3px 3px calc(3px + var(--choice-lip));
   border-radius: var(--radius-button);
   background: var(--btn);
   box-shadow: 0 3px 0 var(--btn-lip);
 }
 .segment {
-  padding: 6px 12px;
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -248,7 +252,7 @@ dialog {
 .segment.selected {
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 2px 0 var(--accent-lip);
+  box-shadow: 0 var(--choice-lip) 0 var(--accent-lip);
 }
 
 /* Switches and checkboxes are checkbox inputs the game draws itself. A switch is a track with a
